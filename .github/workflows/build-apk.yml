@@ -30,7 +30,7 @@ jobs:
           cd build
           npm init -y > /dev/null
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-          npx cap init "Golf Course" za.co.mg.golfcourse --web-dir www
+          npx cap init "Golf Course" com.m9r1u5.golfcourse --web-dir www
           npx cap add android
 
       - name: Add GPS permission and app icon
