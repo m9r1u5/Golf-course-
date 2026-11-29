@@ -51,16 +51,21 @@ jobs:
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set - APK gets a random key and won't update over an old install"; exit 0; fi
-          echo "$KEYSTORE_B64" | base64 -d > build/android/app/release.keystore
-          cat >> build/android/app/build.gradle <<GRADLE
+          PASS=$(printf '%s' "$KEYSTORE_PASS" | tr -d ' \r\n\t')
+          printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > build/android/app/release.keystore || { echo "::error::ANDROID_KEYSTORE_BASE64 is not valid - copy the whole block again"; exit 1; }
+          if ! keytool -list -keystore build/android/app/release.keystore -storepass "$PASS" -alias golfcourse > /dev/null 2>&1; then
+            echo "::error::Keystore check failed: wrong ANDROID_KEYSTORE_PASSWORD or incomplete ANDROID_KEYSTORE_BASE64 ($(wc -c < build/android/app/release.keystore) bytes decoded)"; exit 1
+          fi
+          echo "SIGN_PASS=$PASS" >> "$GITHUB_ENV"
+          cat >> build/android/app/build.gradle <<'GRADLE'
 
           android {
               signingConfigs {
                   fixed {
                       storeFile file("release.keystore")
-                      storePassword "$KEYSTORE_PASS"
+                      storePassword System.getenv("SIGN_PASS")
                       keyAlias "golfcourse"
-                      keyPassword "$KEYSTORE_PASS"
+                      keyPassword System.getenv("SIGN_PASS")
                   }
               }
               buildTypes {
@@ -75,7 +80,10 @@ jobs:
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          if ! ./gradlew assembleDebug > ../gradle.log 2>&1; then
+            echo "::error::Gradle failed:%0A$(grep -E 'error|Error|FAILED|What went wrong|>' ../gradle.log | tail -25 | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk ../../golf-course.apk
 
       - uses: actions/upload-artifact@v4
