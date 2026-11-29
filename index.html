@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f1b2d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Golf Course">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Golf Course</title>
+<style>
+:root{--navy:#0f1b2d;--navy2:#18283f;--acc:#5b6cf0;--acc2:#7d8bff;--yel:#f2d34b;--grn:#3ccf91;--red:#ef5b5b;--bg:#eef0f4;--card:#fff;--txt:#1d2433;--mut:#7a8396;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select{font:inherit}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;overflow:hidden}
+.screen.active{display:flex}
+.scroll{flex:1;overflow-y:auto;padding:14px 14px calc(90px + var(--safe-b))}
+.sub .scroll{padding-bottom:calc(30px + var(--safe-b))}
+header.top{display:flex;align-items:center;gap:10px;padding:calc(12px + var(--safe-t)) 16px 12px;background:var(--card)}
+header.top h1{margin:0;font-size:26px;font-weight:900;letter-spacing:.5px;color:var(--acc)}
+header.top h2{margin:0;font-size:20px}
+header.top .back{font-size:24px;width:36px;height:36px}
+h3{margin:22px 4px 8px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut)}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 2px #0000000d}
+.row{display:flex;gap:10px;align-items:center}
+.row.sp{justify-content:space-between}
+.grow{flex:1}
+.btn{background:var(--acc);color:#fff;border-radius:12px;padding:12px 16px;font-weight:700;text-align:center}
+.btn.big{display:block;width:100%;padding:16px;font-size:18px;border-radius:14px}
+.btn.ghost{background:var(--card);color:var(--acc);box-shadow:inset 0 0 0 1.5px #d7dbe6}
+.btn.small{padding:8px 12px;font-size:14px;border-radius:10px}
+.btn.danger{background:#fff;color:var(--red);box-shadow:inset 0 0 0 1.5px #f3c7c7}
+.btn:disabled{opacity:.45}
+.search{display:flex;gap:8px;background:#dfe3ea;border-radius:14px;padding:6px 6px 6px 14px;align-items:center}
+.search input{flex:1;border:0;background:none;font-size:17px;outline:0;padding:8px 0;min-width:0}
+.list .item{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px;width:100%;text-align:left}
+.item .ic{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#2f9e62,#1e6b45);display:grid;place-items:center;font-size:20px;flex:none}
+.item .t{font-weight:700}
+.item .s{font-size:13px;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62vw}
+.item .r{margin-left:auto;font-weight:800;color:var(--acc);white-space:nowrap}
+.empty{color:var(--mut);text-align:center;padding:18px 8px;font-size:14px}
+.resume{background:linear-gradient(135deg,var(--acc),#3e4fd6);color:#fff;border-radius:16px;padding:16px;margin-bottom:14px;display:block;width:100%;text-align:left}
+.resume b{font-size:18px}
+nav#tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + var(--safe-b));display:flex;background:#fff;border-radius:22px;box-shadow:0 6px 24px #0f1b2d26;z-index:20;padding:6px}
+nav#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;font-size:20px;padding:6px 0;border-radius:16px;color:var(--mut)}
+nav#tabs button span{font-size:12px;margin-top:2px}
+nav#tabs button.on{background:#e4e7ff;color:var(--acc)}
+.seg{display:flex;background:#e6e9f0;border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;padding:8px 6px;border-radius:9px;font-weight:600;color:var(--mut);font-size:14px;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--txt);box-shadow:0 1px 3px #0002}
+.field{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eef0f4;gap:10px}
+.field:last-child{border-bottom:0}
+.field label{font-weight:600}
+.field .sub{font-size:13px;color:var(--mut);font-weight:400}
+.field input[type=number],.field input[type=text]{width:90px;border:1.5px solid #d7dbe6;border-radius:10px;padding:8px;text-align:center;font-size:16px}
+.toggle{position:relative;width:52px;height:30px;flex:none}
+.toggle input{opacity:0;width:0;height:0}
+.toggle span{position:absolute;inset:0;background:#d7dbe6;border-radius:30px;transition:.2s}
+.toggle span:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px #0003}
+.toggle input:checked+span{background:var(--acc)}
+.toggle input:checked+span:before{transform:translateX(22px)}
+.warn{background:#fff4e5;color:#9a5b00;border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* play */
+#play{background:#14261b}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#topPanel{position:absolute;left:0;right:0;top:0;background:var(--navy);color:#fff;padding:calc(10px + var(--safe-t)) 12px 12px;border-radius:0 0 18px 18px;z-index:5;box-shadow:0 4px 18px #0006}
+#topPanel .row{align-items:center}
+#closePlay{font-size:22px;width:38px;height:38px;border-radius:12px;background:#ffffff14;flex:none}
+.dist{display:flex;align-items:flex-end;justify-content:center;gap:16px;flex:1}
+.dist .fb{text-align:center;color:#b8c2d6;font-size:12px;font-weight:600}
+.dist .fb b{display:block;color:#fff;font-size:20px}
+.dist .c{text-align:center;font-size:11px;color:#b8c2d6;font-weight:600;letter-spacing:.5px}
+.dist .c b{display:block;font-size:44px;line-height:1;color:#fff;font-weight:800}
+.dist .c b small{font-size:18px;font-weight:600;margin-left:2px}
+#gpsState{font-size:11px;color:#9fb0cc;text-align:center;margin-top:6px}
+#gpsState.ok{color:var(--grn)}
+#sideBtns{position:absolute;right:10px;top:calc(130px + var(--safe-t));display:flex;flex-direction:column;gap:2px;background:var(--navy);border-radius:16px;padding:6px;z-index:4}
+#sideBtns button{width:46px;height:46px;font-size:21px;border-radius:12px;color:#fff}
+#sideBtns button:active{background:#ffffff1f}
+#haz{position:absolute;left:8px;top:calc(132px + var(--safe-t));z-index:4;display:flex;flex-direction:column;gap:5px;max-width:52vw}
+#haz div{background:#0f1b2dd9;color:#fff;border-radius:10px;padding:5px 9px;font-size:13px;font-weight:600}
+#haz div i{font-style:normal;color:#f2d34b}
+#msg{position:absolute;left:12px;right:12px;bottom:calc(98px + var(--safe-b));z-index:4;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#msg div{background:#0f1b2de6;color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;text-align:center}
+#holeBar{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:10px 8px calc(10px + var(--safe-b));display:flex;align-items:center;z-index:6;box-shadow:0 -4px 16px #0003}
+#holeBar .nav{font-size:30px;color:var(--acc);width:50px;height:54px;font-weight:300}
+#holeBar .nav:disabled{opacity:.25}
+#holeMid{flex:1;display:flex;align-items:center;justify-content:center;gap:12px}
+#holeNo{font-size:38px;font-weight:800;display:flex;align-items:center;gap:6px}
+#holeNo:before{content:"";width:16px;height:16px;background:var(--acc);border-radius:2px 8px 8px 2px;transform:skewX(-12deg)}
+#holeInfo{font-size:15px;font-weight:700;color:#4a5366;line-height:1.25}
+#scoreChip{min-width:54px;height:44px;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:20px;padding:0 10px}
+#scoreChip.empty{background:#e4e7ff;color:var(--acc);font-size:13px}
+#shotBar,#editBar{position:absolute;left:10px;right:10px;bottom:calc(92px + var(--safe-b));background:#fff;border-radius:16px;padding:12px;z-index:7;box-shadow:0 6px 24px #0005}
+#shotBar .big{font-size:34px;font-weight:800;text-align:center}
+#editBar .hint{font-size:13px;color:var(--mut);margin:8px 0}
+#editBar input{width:64px;border:1.5px solid #d7dbe6;border-radius:10px;padding:7px;text-align:center;font-size:16px}
+[hidden]{display:none!important}
+/* modal */
+.modal{position:fixed;inset:0;background:#0f1b2d99;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + var(--safe-b))}
+.sheet h2{margin:4px 0 12px;font-size:20px}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:46px;height:46px;border-radius:50%;background:#e4e7ff;color:var(--acc);font-size:26px;font-weight:700}
+.stepper b{min-width:44px;text-align:center;font-size:30px}
+table.sc{width:100%;border-collapse:collapse;font-size:14px;background:#fff;border-radius:12px;overflow:hidden}
+table.sc th,table.sc td{padding:7px 4px;text-align:center;border-bottom:1px solid #eef0f4}
+table.sc th{background:var(--navy);color:#fff;font-weight:600}
+table.sc tr.tot td{font-weight:800;background:#f4f5fa}
+.sc .b{display:inline-block;min-width:26px;padding:2px 4px;border-radius:6px}
+.sc .eagle{background:#f2d34b}.sc .birdie{background:#ffd6d6;border-radius:50%}.sc .bogey{box-shadow:inset 0 0 0 1.5px #5b6cf0}.sc .dbl{background:#5b6cf0;color:#fff}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#fff;border-radius:14px;padding:12px}
+.stat b{display:block;font-size:26px}
+.stat span{font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+#toast{position:fixed;left:50%;bottom:calc(110px + var(--safe-b));transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:99;opacity:0;transition:.25s;pointer-events:none;max-width:88vw;text-align:center}
+#toast.show{opacity:1}
+.spin{display:inline-block;width:16px;height:16px;border:2.5px solid #c9cfdd;border-top-color:var(--acc);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.small:not(.btn){font-size:13px;color:var(--mut)}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<section id="home" class="screen active">
+  <header class="top"><h1>GOLF COURSE</h1></header>
+  <div class="scroll">
+    <div id="resumeBox"></div>
+    <form class="search" id="searchForm" autocomplete="off">
+      <span>🔍</span><input id="q" placeholder="Search all courses" enterkeyhint="search">
+      <button class="btn small" type="submit">Go</button>
+    </form>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost grow" id="nearBtn">📍 Near me</button>
+      <button class="btn ghost grow" id="newCourseBtn">＋ Map a course</button>
+    </div>
+    <div id="results" class="list" style="margin-top:12px"></div>
+    <h3>My courses</h3>
+    <div id="myCourses" class="list"></div>
+  </div>
+</section>
+
+<!-- ROUNDS -->
+<section id="rounds" class="screen">
+  <header class="top"><h2>Performance</h2></header>
+  <div class="scroll">
+    <div id="statsBox"></div>
+    <h3>Rounds</h3>
+    <div id="roundList" class="list"></div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="settings" class="screen">
+  <header class="top"><h2>Settings</h2></header>
+  <div class="scroll">
+    <div class="card">
+      <div class="field"><label>Distance units</label><div class="seg" id="unitSeg"><button data-v="m">Metres</button><button data-v="y">Yards</button></div></div>
+      <div class="field"><label>My handicap</label><input type="number" id="setHcp" step="0.1" inputmode="decimal"></div>
+      <div class="field"><label>HCP allowance %</label><input type="number" id="setAllow" inputmode="numeric"></div>
+      <div class="field"><label>Keep screen on<div class="sub">While a hole is open</div></label><label class="toggle"><input type="checkbox" id="setWake"><span></span></label></div>
+    </div>
+    <h3>Data</h3>
+    <div class="card">
+      <div class="tools">
+        <button class="btn ghost small" id="exportBtn">⬇ Backup</button>
+        <button class="btn ghost small" id="importBtn">⬆ Restore / import</button>
+      </div>
+      <p class="small">Backup saves all your courses and rounds to one file. Import also accepts course files shared by friends.</p>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+    <h3>App</h3>
+    <div class="card">
+      <div class="tools">
+        <button class="btn ghost small" id="installBtn">📲 Install app</button>
+        <button class="btn ghost small" id="updateBtn">🔄 Update (APK)</button>
+        <button class="btn ghost small" id="shareAppBtn">📤 Share app</button>
+        <button class="btn danger small" id="wipeBtn">🗑 Clear all data</button>
+      </div>
+      <p class="small" id="aboutTxt"></p>
+    </div>
+  </div>
+</section>
+
+<nav id="tabs">
+  <button data-tab="home" class="on">⛳<span>Play Golf</span></button>
+  <button data-tab="rounds">📊<span>Performance</span></button>
+  <button data-tab="settings">⚙️<span>Settings</span></button>
+</nav>
+
+<!-- ROUND SETUP -->
+<section id="setup" class="screen sub">
+  <header class="top"><button class="back" data-back>✕</button><h2>Round settings</h2></header>
+  <div class="scroll">
+    <div class="card">
+      <div class="row"><div class="item" style="padding:0;margin:0;background:none"><div class="ic">⛳</div></div>
+        <div class="grow"><div style="font-weight:800;font-size:19px" id="suName"></div><div class="small" id="suInfo"></div></div></div>
+      <div id="suWarn"></div>
+    </div>
+    <div class="card">
+      <div class="field"><label>Holes</label><div class="seg" id="suHoles"></div></div>
+      <div class="field"><label>Scoring</label><div class="seg" id="suMode"><button data-v="stroke">Stroke</button><button data-v="stableford">Stableford</button></div></div>
+      <div class="field"><label>Handicap</label><input type="number" id="suHcp" step="0.1" inputmode="decimal"></div>
+      <div class="field"><label>HCP allowance %</label><input type="number" id="suAllow" inputmode="numeric"></div>
+      <div class="field"><label>Skip scoring<div class="sub">GPS distances only</div></label><label class="toggle"><input type="checkbox" id="suSkip"><span></span></label></div>
+    </div>
+    <button class="btn big" id="createRound">Create Round</button>
+    <h3>Course tools</h3>
+    <div class="tools">
+      <button class="btn ghost small" id="suMap">✏️ Map / edit holes</button>
+      <button class="btn ghost small" id="suOffline">💾 Save map offline</button>
+      <button class="btn ghost small" id="suReload">🌍 Reload from OSM</button>
+      <button class="btn ghost small" id="suShare">📤 Share course</button>
+      <button class="btn ghost small" id="suRename">🏷 Rename</button>
+      <button class="btn danger small" id="suDelete">🗑 Delete course</button>
+    </div>
+  </div>
+</section>
+
+<!-- PLAY -->
+<section id="play" class="screen sub">
+  <canvas id="map"></canvas>
+  <div id="topPanel">
+    <div class="row">
+      <button id="closePlay">✕</button>
+      <div class="dist">
+        <div class="fb">FRONT<b id="dF">–</b></div>
+        <div class="c">CENTER<b id="dC">–</b></div>
+        <div class="fb">BACK<b id="dB">–</b></div>
+      </div>
+      <div style="width:38px"></div>
+    </div>
+    <div id="gpsState">Waiting for GPS…</div>
+  </div>
+  <div id="sideBtns">
+    <button id="bCard" title="Scorecard">📋</button>
+    <button id="bShot" title="Measure shot">📏</button>
+    <button id="bEdit" title="Map this hole">✏️</button>
+    <button id="bFit" title="Reset view">◎</button>
+  </div>
+  <div id="haz"></div>
+  <div id="msg"></div>
+  <div id="shotBar" hidden>
+    <div class="small" style="text-align:center">Shot distance – walk to your ball</div>
+    <div class="big" id="shotD">0 m</div>
+    <div class="row"><button class="btn ghost grow" id="shotCancel">Cancel</button><button class="btn grow" id="shotSave">Save shot</button></div>
+  </div>
+  <div id="editBar" hidden>
+    <div class="row sp"><b id="eTitle">Map hole</b><button class="btn small" id="eDone">Done</button></div>
+    <div class="seg" id="eWhich" style="margin-top:8px"><button data-v="tee" class="on">Place tee</button><button data-v="green">Place green</button></div>
+    <div class="hint" id="eHint">Tap the map to place the tee. Yellow outlines are greens found on the map – tap inside one to snap to it.</div>
+    <div class="row">
+      <button class="btn ghost small" id="eGps">📍 My position</button>
+      <span class="small">Par</span><div class="seg" id="ePar"><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div>
+      <span class="small">SI</span><input type="number" id="eSi" inputmode="numeric">
+    </div>
+  </div>
+  <div id="holeBar">
+    <button class="nav" id="prevHole">‹</button>
+    <div id="holeMid">
+      <div id="holeNo">01</div>
+      <div id="holeInfo">PAR 4<br>S.I. –</div>
+      <button id="scoreChip" class="empty">Score</button>
+    </div>
+    <button class="nav" id="nextHole">›</button>
+  </div>
+</section>
+
+<div id="modal" class="modal" hidden><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   Golf Course – GPS rangefinder + scorecard
+   Single-file app: data, geo maths, map renderer, screens.
+   ========================================================= */
+const APP_VER = '1.0.0';
+const REPO = 'm9r1u5/Golf-course-';
+const PAGES_URL = 'https://m9r1u5.github.io/Golf-course-/';
+const APK_URL = `https://github.com/${REPO}/releases/latest/download/golf-course.apk`;
+// Satellite imagery (Esri World Imagery). For a paid app, swap for a licensed provider (e.g. Mapbox satellite).
+const TILE_URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+const TILE_ATTR = 'Imagery © Esri, Maxar, Earthstar Geographics · Course data © OpenStreetMap contributors';
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
+
+/* ---------- small helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+let toastT;
+function toast(t, ms = 2600) { const el = $('#toast'); el.innerHTML = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), ms); }
+
+const st = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('Phone storage is full – delete an old course'); return false; } },
+  del(k) { localStorage.removeItem(k); }
+};
+let settings = Object.assign({ units: 'm', hcp: 18, allow: 100, wake: true, mode: 'stroke' }, st.get('gc_settings', {}));
+const saveSettings = () => st.set('gc_settings', settings);
+
+/* ---------- geo maths ---------- */
+const RE = 6371008.8, rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+function dist(a, b) {
+  const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * RE * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+function bearing(a, b) { // radians, clockwise from north
+  const y = Math.sin(rad(b.lon - a.lon)) * Math.cos(rad(b.lat));
+  const x = Math.cos(rad(a.lat)) * Math.sin(rad(b.lat)) - Math.sin(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.cos(rad(b.lon - a.lon));
+  return Math.atan2(y, x);
+}
+function dest(a, brg, d) {
+  const dr = d / RE, la = rad(a.lat), lo = rad(a.lon);
+  const la2 = Math.asin(Math.sin(la) * Math.cos(dr) + Math.cos(la) * Math.sin(dr) * Math.cos(brg));
+  const lo2 = lo + Math.atan2(Math.sin(brg) * Math.sin(dr) * Math.cos(la), Math.cos(dr) - Math.sin(la) * Math.sin(la2));
+  return { lat: deg(la2), lon: deg(lo2) };
+}
+function merc(p) { const s = Math.sin(rad(clamp(p.lat, -85, 85))); return { x: (p.lon + 180) / 360, y: 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI) }; }
+function unmerc(m) { return { lat: deg(Math.atan(Math.sinh(Math.PI - 2 * Math.PI * m.y))), lon: m.x * 360 - 180 }; }
+function xy(o, p) { return { x: (p.lon - o.lon) * 111320 * Math.cos(rad(o.lat)), y: (p.lat - o.lat) * 110574 }; } // local metres, y = north
+function centroid(poly) { let la = 0, lo = 0; for (const p of poly) { la += p.lat; lo += p.lon; } return { lat: la / poly.length, lon: lo / poly.length }; }
+function inPoly(p, poly) {
+  let ins = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.lat > p.lat) !== (b.lat > p.lat) && p.lon < (b.lon - a.lon) * (p.lat - a.lat) / (b.lat - a.lat) + a.lon) ins = !ins;
+  }
+  return ins;
+}
+function segDist(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
+  const t = L ? clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / L, 0, 1) : 0;
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+const rnd6 = v => Math.round(v * 1e6) / 1e6;
+const pt = p => ({ lat: rnd6(p.lat), lon: rnd6(p.lon) });
+const U = () => settings.units === 'y' ? 'yd' : 'm';
+const conv = m => settings.units === 'y' ? m * 1.09361 : m;
+const fmt = m => (m == null || !isFinite(m)) ? '–' : String(Math.round(conv(m)));
+const fmtU = m => (m == null || !isFinite(m)) ? '–' : Math.round(conv(m)) + ' ' + U();
+
+/* front / back of green along the line player → green centre */
+function frontBack(from, center, poly) {
+  if (!poly || poly.length < 3 || inPoly(from, poly)) return null;
+  const o = from, C = xy(o, center), L = Math.hypot(C.x, C.y); if (L < 1) return null;
+  const ux = C.x / L, uy = C.y / L; const ts = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = xy(o, poly[i]), b = xy(o, poly[(i + 1) % poly.length]);
+    const ex = b.x - a.x, ey = b.y - a.y, den = ux * ey - uy * ex; if (Math.abs(den) < 1e-9) continue;
+    const t = (a.x * ey - a.y * ex) / den, s = (a.x * uy - a.y * ux) / den;
+    if (s >= 0 && s <= 1 && t > 0) ts.push(t);
+  }
+  if (ts.length < 2) return null;
+  return { front: Math.min(...ts), back: Math.max(...ts) };
+}
+
+/* ---------- storage of courses & rounds ---------- */
+const courseIndex = () => st.get('gc_courses', []);
+const getCourse = id => st.get('gc_course_' + id, null);
+function saveCourse(c) {
+  c.updated = Date.now();
+  if (!st.set('gc_course_' + c.id, c)) return false;
+  const idx = courseIndex().filter(x => x.id !== c.id);
+  idx.unshift({ id: c.id, name: c.name, place: c.place || '', holes: c.holes.length, mapped: c.holes.filter(h => h.green).length, osm: c.osm ? c.osm.type + c.osm.id : null });
+  st.set('gc_courses', idx); return true;
+}
+function deleteCourse(id) { st.del('gc_course_' + id); st.set('gc_courses', courseIndex().filter(x => x.id !== id)); }
+const getRounds = () => st.get('gc_rounds', []);
+const getActive = () => st.get('gc_active', null);
+
+/* ---------- OpenStreetMap course data ---------- */
+async function overpass(q) {
+  let last;
+  for (const u of OVERPASS) {
+    try {
+      const r = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+      if (r.ok) return await r.json();
+      last = 'HTTP ' + r.status;
+    } catch (e) { last = e.message; }
+  }
+  throw new Error('Course map server busy (' + last + '). Try again in a minute.');
+}
+function elGeom(e) {
+  if (e.type === 'way') return (e.geometry || []).filter(Boolean).map(pt);
+  if (e.type === 'relation') {
+    let best = [];
+    for (const m of e.members || []) if (m.role !== 'inner' && m.geometry && m.geometry.length > best.length) best = m.geometry;
+    return best.filter(Boolean).map(pt);
+  }
+  return [];
+}
+function parsePar(v) { const n = parseInt(v, 10); return n >= 3 && n <= 6 ? n : null; }
+function buildCourse(meta, json) {
+  const els = json.elements || [];
+  const greens = [], hazards = [], holeMap = new Map();
+  for (const e of els) {
+    const t = e.tags || {}, g = elGeom(e); if (g.length < 2) continue;
+    if (t.golf === 'green' && g.length >= 3) greens.push({ c: pt(centroid(g)), poly: g });
+    else if (t.golf === 'bunker' && g.length >= 3) hazards.push({ t: 'bunker', c: pt(centroid(g)), poly: g });
+    else if ((t.golf === 'water_hazard' || t.golf === 'lateral_water_hazard' || t.natural === 'water') && g.length >= 3) hazards.push({ t: 'water', c: pt(centroid(g)), poly: g.length > 160 ? g.filter((_, i) => i % Math.ceil(g.length / 160) === 0) : g });
+    else if (t.golf === 'hole') {
+      const n = parseInt(t.ref, 10); if (!(n >= 1 && n <= 36)) continue;
+      let len = 0; for (let i = 1; i < g.length; i++) len += dist(g[i - 1], g[i]);
+      const prev = holeMap.get(n); if (prev && prev.len >= len) continue;
+      holeMap.set(n, { n, len, par: parsePar(t.par), si: parseInt(t.handicap, 10) || null, path: g });
+    }
+  }
+  const nums = [...holeMap.keys()];
+  const max = nums.length ? Math.max(...nums) : 0;
+  const count = Math.max(18, max);
+  const holes = [];
+  for (let n = 1; n <= count; n++) {
+    const r = holeMap.get(n);
+    if (!r) { holes.push({ n, par: 4, si: null, tee: null, green: null, greenPoly: null, path: null }); continue; }
+    const end = r.path[r.path.length - 1];
+    let best = null, bd = 1e9;
+    for (const gr of greens) { const d = inPoly(end, gr.poly) ? 0 : dist(end, gr.c); if (d < bd) { bd = d; best = gr; } }
+    if (bd > 70) best = null;
+    const green = best ? best.c : end;
+    const path = r.path.slice(); path[path.length - 1] = green;
+    const par = r.par || (r.len < 230 ? 3 : r.len < 440 ? 4 : 5);
+    holes.push({ n, par, si: r.si, tee: path[0], green, greenPoly: best ? best.poly : null, path });
+  }
+  return {
+    id: meta.id || uid(), name: meta.name, place: meta.place || '', center: pt(meta.center),
+    osm: meta.osm || null, holes, greens, hazards, created: Date.now()
+  };
+}
+async function fetchOSMCourse(meta) {
+  const { osm, center } = meta;
+  const body = f => `way["golf"]${f};relation["golf"]${f};way["natural"="water"]${f};`;
+  let json = null;
+  if (osm && (osm.type === 'way' || osm.type === 'relation')) {
+    try { json = await overpass(`[out:json][timeout:60];${osm.type}(${osm.id});map_to_area->.a;(${body('(area.a)')});out geom;`); } catch (e) { json = null; }
+  }
+  const holesIn = j => j && (j.elements || []).some(e => e.tags && e.tags.golf === 'hole');
+  if (!holesIn(json)) {
+    const j2 = await overpass(`[out:json][timeout:60];(${body(`(around:1600,${center.lat},${center.lon})`)});out geom;`);
+    if (holesIn(j2) || !json) json = j2;
+  }
+  return buildCourse(meta, json);
+}
+
+/* ---------- screens & navigation ---------- */
+let curScreen = 'home';
+function show(id, push = true) {
+  $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  const isTab = ['home', 'rounds', 'settings'].includes(id);
+  $('#tabs').style.display = isTab ? '' : 'none';
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+  if (id !== 'play') leavePlay();
+  curScreen = id;
+  if (push && !isTab) history.pushState({ s: id }, '');
+  if (id === 'home') renderHome();
+  if (id === 'rounds') renderRounds();
+  if (id === 'settings') renderSettings();
+}
+addEventListener('popstate', () => {
+  if (!$('#modal').hidden) { closeModal(); history.pushState({ s: curScreen }, ''); return; }
+  if (curScreen === 'play' && P.edit) { endEdit(); history.pushState({ s: 'play' }, ''); return; }
+  if (curScreen === 'play' && P.round) { show('home', false); return; }
+  if (curScreen === 'play' && P.setupId) { openSetup(P.setupId, false); return; }
+  if (curScreen !== 'home') show('home', false);
+});
+$$('#tabs button').forEach(b => b.onclick = () => show(b.dataset.tab, false));
+$$('[data-back]').forEach(b => b.onclick = () => history.back());
+
+function openModal(html) { $('#sheet').innerHTML = html; $('#modal').hidden = false; }
+function closeModal() { $('#modal').hidden = true; $('#sheet').innerHTML = ''; }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+/* ---------- HOME ---------- */
+function renderHome() {
+  const a = getActive(), box = $('#resumeBox');
+  if (a) {
+    const done = Object.keys(a.scores || {}).length;
+    box.innerHTML = `<button class="resume" id="resumeBtn"><div class="small" style="color:#dfe3ff">ROUND IN PROGRESS</div><b>${esc(a.courseName)}</b><div>Hole ${a.holes[a.cur]} · ${done} hole${done === 1 ? '' : 's'} scored · tap to continue</div></button>`;
+    $('#resumeBtn').onclick = () => resumeRound();
+  } else box.innerHTML = '';
+  const idx = courseIndex(), el = $('#myCourses');
+  el.innerHTML = idx.length ? idx.map(c => `<button class="item" data-id="${c.id}"><div class="ic">⛳</div><div><div class="t">${esc(c.name)}</div><div class="s">${c.mapped}/${c.holes} holes mapped${c.place ? ' · ' + esc(c.place) : ''}</div></div><div class="r">PLAY ›</div></button>`).join('')
+    : `<div class="empty">No courses yet. Search for your course above, tap <b>Near me</b>, or <b>Map a course</b> yourself.</div>`;
+  $$('#myCourses .item').forEach(b => b.onclick = () => openSetup(b.dataset.id));
+}
+let lastResults = [];
+function showResults(list, title) {
+  lastResults = list;
+  const el = $('#results');
+  if (!list.length) { el.innerHTML = `<div class="empty">${title || 'No golf courses found.'}</div>`; return; }
+  el.innerHTML = `<h3 style="margin-top:4px">${esc(title || 'Results')}</h3>` + list.map((r, i) =>
+    `<button class="item" data-i="${i}"><div class="ic">${r.golf ? '⛳' : '📍'}</div><div><div class="t">${esc(r.name)}</div><div class="s">${esc(r.place || '')}</div></div><div class="r">${r.km != null ? r.km.toFixed(1) + ' km' : '›'}</div></button>`).join('');
+  $$('#results .item').forEach(b => b.onclick = () => pickResult(lastResults[+b.dataset.i]));
+}
+$('#searchForm').onsubmit = async e => {
+  e.preventDefault(); $('#q').blur();
+  const q = $('#q').value.trim(); if (!q) return;
+  $('#results').innerHTML = `<div class="empty"><span class="spin"></span>Searching…</div>`;
+  try {
+    const go = async qq => (await fetch(`${NOMINATIM}?format=jsonv2&limit=20&addressdetails=0&q=${encodeURIComponent(qq)}`, { headers: { 'Accept-Language': 'en' } })).json();
+    let res = await go(q);
+    let golf = res.filter(r => r.type === 'golf_course');
+    if (!golf.length && !/golf/i.test(q)) { const r2 = await go(q + ' golf'); golf = r2.filter(r => r.type === 'golf_course'); if (!golf.length) res = res.concat(r2); }
+    const list = (golf.length ? golf : res).map(r => ({
+      name: r.name || r.display_name.split(',')[0], place: r.display_name.split(',').slice(1, 4).join(',').trim(),
+      center: { lat: +r.lat, lon: +r.lon }, osm: { type: r.osm_type, id: r.osm_id }, golf: r.type === 'golf_course'
+    }));
+    showResults(list, golf.length ? 'Courses found' : (list.length ? 'No golf course by that name – places found (you can map a course there)' : 'Nothing found'));
+  } catch (err) { $('#results').innerHTML = `<div class="empty">Search failed – check your internet connection.</div>`; }
+};
+function getPos(timeout = 15000) {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error('No GPS on this device'));
+    navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }), e => rej(new Error(e.code === 1 ? 'Location permission denied' : 'Could not get your location')), { enableHighAccuracy: true, timeout, maximumAge: 60000 });
+  });
+}
+$('#nearBtn').onclick = async () => {
+  $('#results').innerHTML = `<div class="empty"><span class="spin"></span>Finding courses near you…</div>`;
+  try {
+    const me = await getPos();
+    const j = await overpass(`[out:json][timeout:40];nwr["leisure"="golf_course"](around:60000,${me.lat},${me.lon});out center tags;`);
+    const list = (j.elements || []).map(e => {
+      const c = e.center || { lat: e.lat, lon: e.lon }; const t = e.tags || {};
+      return { name: t.name || 'Unnamed golf course', place: [t['addr:city'], t['addr:suburb']].filter(Boolean).join(', '), center: { lat: c.lat, lon: c.lon }, osm: { type: e.type, id: e.id }, golf: true, km: dist(me, c) / 1000 };
+    }).filter(r => r.center.lat != null).sort((a, b) => a.km - b.km).slice(0, 40);
+    showResults(list, list.length ? 'Courses near you' : 'No mapped courses within 60 km');
+  } catch (err) { $('#results').innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+};
+async function pickResult(r) {
+  const existing = courseIndex().find(c => c.osm && r.osm && c.osm === r.osm.type + r.osm.id);
+  if (existing) return openSetup(existing.id);
+  if (!r.golf) return newManualCourse(r.name + ' Golf', r.center, r.place);
+  toast('<span class="spin"></span>Downloading course map…', 60000);
+  try {
+    const c = await fetchOSMCourse({ name: r.name, place: r.place, center: r.center, osm: r.osm });
+    if (!saveCourse(c)) return;
+    const mapped = c.holes.filter(h => h.green).length;
+    toast(mapped ? `Course loaded – ${mapped} of ${c.holes.length} holes mapped` : 'Course found, but its holes aren\'t mapped yet. Tap "Map / edit holes" to add them.', 4500);
+    openSetup(c.id);
+  } catch (err) { toast(esc(err.message), 4500); }
+}
+function newManualCourse(name, center, place) {
+  const nm = prompt('Course name', name || ''); if (!nm) return;
+  const c = { id: uid(), name: nm.trim(), place: place || '', center: pt(center), osm: null, holes: [], greens: [], hazards: [], created: Date.now() };
+  for (let n = 1; n <= 18; n++) c.holes.push({ n, par: 4, si: null, tee: null, green: null, greenPoly: null, path: null });
+  saveCourse(c); openSetup(c.id);
+  toast('Now tap "Map / edit holes" to place each tee and green', 4000);
+}
+$('#newCourseBtn').onclick = async () => {
+  toast('<span class="spin"></span>Getting your location…', 15000);
+  let center;
+  try { center = await getPos(); toast('Location found'); }
+  catch (e) { toast('No GPS – search a place first and pick it to map a course there', 4500); return; }
+  newManualCourse('', center, '');
+};
+
+/* ---------- ROUND SETUP ---------- */
+let SU = { id: null, holes: 'all', mode: 'stroke' };
+function openSetup(id, push = true) {
+  const c = getCourse(id); if (!c) { toast('Course not found'); return show('home', false); }
+  SU = { id, holes: 'all', mode: settings.mode || 'stroke' };
+  $('#suName').textContent = c.name;
+  const mapped = c.holes.filter(h => h.green).length, par = c.holes.reduce((s, h) => s + (h.par || 0), 0);
+  $('#suInfo').textContent = `${c.holes.length} Holes · Par ${par} · ${mapped}/${c.holes.length} mapped${c.place ? ' · ' + c.place : ''}`;
+  $('#suWarn').innerHTML = mapped < c.holes.length ? `<div class="warn">${c.holes.length - mapped} hole(s) aren't mapped yet, so they won't show distances. Use <b>Map / edit holes</b> – you can also do it while playing.</div>` : '';
+  const opts = c.holes.length >= 18 ? [['all', '18 Holes'], ['f9', 'Front 9'], ['b9', 'Back 9']] : [['all', c.holes.length + ' Holes']];
+  $('#suHoles').innerHTML = opts.map(o => `<button data-v="${o[0]}">${o[1]}</button>`).join('');
+  segInit('#suHoles', SU.holes, v => SU.holes = v);
+  segInit('#suMode', SU.mode, v => SU.mode = v);
+  $('#suHcp').value = settings.hcp; $('#suAllow').value = settings.allow; $('#suSkip').checked = false;
+  show('setup', push);
+}
+function segInit(sel, val, cb) {
+  $$(sel + ' button').forEach(b => { b.classList.toggle('on', b.dataset.v === String(val)); b.onclick = () => { $$(sel + ' button').forEach(x => x.classList.remove('on')); b.classList.add('on'); cb(b.dataset.v); }; });
+}
+$('#createRound').onclick = () => {
+  const c = getCourse(SU.id); if (!c) return;
+  if (getActive() && !confirm('You have a round in progress. Start a new one? (The old one will be discarded.)')) return;
+  let holes = c.holes.map(h => h.n);
+  if (SU.holes === 'f9') holes = holes.slice(0, 9); if (SU.holes === 'b9') holes = holes.slice(9, 18);
+  const hcp = parseFloat($('#suHcp').value), allow = parseFloat($('#suAllow').value);
+  const r = { id: uid(), courseId: c.id, courseName: c.name, date: Date.now(), holes, cur: 0, mode: SU.mode, hcp: isFinite(hcp) ? hcp : 0, allow: isFinite(allow) ? allow : 100, skip: $('#suSkip').checked, scores: {}, shots: [] };
+  settings.mode = SU.mode; if (isFinite(hcp)) settings.hcp = hcp; saveSettings();
+  st.set('gc_active', r);
+  startPlay(c, r, 0);
+};
+$('#suMap').onclick = () => { const c = getCourse(SU.id); if (c) startPlay(c, null, 0, true); };
+$('#suReload').onclick = async () => {
+  const c = getCourse(SU.id); if (!c) return;
+  if (!confirm('Reload holes from OpenStreetMap? Holes you mapped yourself will be kept where OSM has nothing.')) return;
+  toast('<span class="spin"></span>Downloading course map…', 60000);
+  try {
+    const n = await fetchOSMCourse({ id: c.id, name: c.name, place: c.place, center: c.center, osm: c.osm });
+    n.holes = n.holes.map(h => { const old = c.holes.find(o => o.n === h.n); return (!h.green && old && old.green) ? old : h; });
+    for (const old of c.holes) if (!n.holes.find(h => h.n === old.n)) n.holes.push(old);
+    n.holes.sort((a, b) => a.n - b.n);
+    saveCourse(n); toast(`Updated – ${n.holes.filter(h => h.green).length} holes mapped`); openSetup(c.id, false);
+  } catch (e) { toast(esc(e.message), 4500); }
+};
+$('#suShare').onclick = () => { const c = getCourse(SU.id); if (c) shareJSON({ type: 'golf-course', v: 1, course: c }, c.name.replace(/[^\w]+/g, '_') + '.golfcourse.json'); };
+$('#suRename').onclick = () => { const c = getCourse(SU.id); if (!c) return; const n = prompt('Course name', c.name); if (n && n.trim()) { c.name = n.trim(); saveCourse(c); openSetup(c.id, false); } };
+$('#suDelete').onclick = () => { const c = getCourse(SU.id); if (c && confirm(`Delete ${c.name}? Your finished rounds are kept.`)) { deleteCourse(c.id); history.back(); } };
+$('#suOffline').onclick = () => { const c = getCourse(SU.id); if (c) saveOffline(c); };
+
+/* offline tiles: fetch through the service worker so it caches them */
+async function saveOffline(c) {
+  if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) { toast('Offline maps work in the installed web app (open the link in Chrome, then Install). Reload the page once and try again.', 5000); return; }
+  const pts = [];
+  for (const h of c.holes) { if (h.tee) pts.push(h.tee); if (h.green) pts.push(h.green); if (h.path) pts.push(...h.path); }
+  if (pts.length < 2) { pts.push(dest(c.center, 0, 900), dest(c.center, Math.PI, 900), dest(c.center, Math.PI / 2, 900), dest(c.center, -Math.PI / 2, 900)); }
+  let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
+  for (const p of pts) { la0 = Math.min(la0, p.lat); la1 = Math.max(la1, p.lat); lo0 = Math.min(lo0, p.lon); lo1 = Math.max(lo1, p.lon); }
+  const m0 = merc(dest(dest({ lat: la1, lon: lo0 }, 0, 150), -Math.PI / 2, 150)), m1 = merc(dest(dest({ lat: la0, lon: lo1 }, Math.PI, 150), Math.PI / 2, 150));
+  const urls = [];
+  for (let z = 14; z <= 18; z++) { const n = 2 ** z; for (let x = Math.floor(m0.x * n); x <= Math.floor(m1.x * n); x++) for (let y = Math.floor(m0.y * n); y <= Math.floor(m1.y * n); y++) urls.push(TILE_URL(z, x, y)); }
+  if (urls.length > 2500) { toast('Course area too big to save offline'); return; }
+  if (!confirm(`Save ${urls.length} map pictures (about ${Math.round(urls.length * 0.025)} MB) for offline use?`)) return;
+  let done = 0, i = 0;
+  const worker = async () => { while (i < urls.length) { const u = urls[i++]; try { await fetch(u, { mode: 'no-cors' }); } catch (e) { } done++; if (done % 10 === 0) toast(`Saving map… ${Math.round(done * 100 / urls.length)}%`, 4000); } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  toast('Course map saved for offline use ✔', 3500);
+}
+
+/* ---------- PLAY STATE ---------- */
+const P = { course: null, round: null, setupId: null, list: [], idx: 0, hole: null, gps: null, watch: null, target: null, targetSet: false, userMoved: false, fitFrom: null, edit: null, shot: null, haz: [], wake: null };
+const holeByN = n => P.course.holes.find(h => h.n === n);
+
+function startPlay(course, round, idx, editMode) {
+  P.course = course; P.round = round; P.setupId = round ? null : course.id;
+  P.list = round ? round.holes.slice() : course.holes.map(h => h.n);
+  P.idx = round ? round.cur : (idx || 0);
+  show('play');
+  MapV.resize();
+  $('#bCard').hidden = !round || round.skip;
+  $('#scoreChip').hidden = !round || round.skip;
+  startGPS(); keepAwake(true);
+  setHole(P.idx);
+  if (editMode) beginEdit();
+}
+function resumeRound() {
+  const r = getActive(); if (!r) return;
+  const c = getCourse(r.courseId); if (!c) { toast('Course for this round was deleted'); st.del('gc_active'); return renderHome(); }
+  startPlay(c, r, r.cur);
+}
+function leavePlay() { stopGPS(); keepAwake(false); if (P.edit) endEdit(true); P.shot = null; $('#shotBar').hidden = true; }
+$('#closePlay').onclick = () => history.back();
+
+function setHole(i) {
+  P.idx = clamp(i, 0, P.list.length - 1);
+  P.hole = holeByN(P.list[P.idx]);
+  if (P.round) { P.round.cur = P.idx; st.set('gc_active', P.round); }
+  P.targetSet = false; P.userMoved = false; P.target = null;
+  P.haz = hazardsFor(P.hole);
+  $('#prevHole').disabled = P.idx === 0;
+  $('#nextHole').disabled = P.idx === P.list.length - 1 && !(P.round && !P.round.skip);
+  if (P.edit) refreshEditBar();
+  updateHoleBar(); fitHole(); updatePanel();
+}
+$('#prevHole').onclick = () => setHole(P.idx - 1);
+$('#nextHole').onclick = () => { if (P.idx === P.list.length - 1) { if (P.round && !P.round.skip) openCard(); } else setHole(P.idx + 1); };
+$('#bFit').onclick = () => { P.userMoved = false; P.targetSet = false; fitHole(); updatePanel(); };
+
+function updateHoleBar() {
+  const h = P.hole;
+  $('#holeNo').textContent = String(h.n).padStart(2, '0');
+  $('#holeInfo').innerHTML = `PAR ${h.par || '–'}<br>S.I. ${h.si || '–'}`;
+  if (P.round && !P.round.skip) {
+    const sc = P.round.scores[h.n], chip = $('#scoreChip');
+    chip.classList.toggle('empty', !sc); chip.textContent = sc ? sc.s : 'Score';
+  }
+}
+function hazardsFor(h) {
+  if (!h || !h.green || !P.course.hazards) return [];
+  const path = (h.path && h.path.length >= 2) ? h.path : [h.tee || h.green, h.green];
+  const o = h.green, pp = path.map(p => xy(o, p));
+  return P.course.hazards.filter(z => {
+    for (const v of z.poly) { const q = xy(o, v); for (let i = 1; i < pp.length; i++) if (segDist(q, pp[i - 1], pp[i]) < 35) return true; }
+    return false;
+  });
+}
+function holeLen(h) { const p = h.path && h.path.length >= 2 ? h.path : (h.tee && h.green ? [h.tee, h.green] : null); if (!p) return 0; let L = 0; for (let i = 1; i < p.length; i++) L += dist(p[i - 1], p[i]); return L; }
+function usingGPS() { const h = P.hole; if (!P.gps || !h || !h.green) return false; return dist(P.gps, h.green) < Math.max(420, holeLen(h) + 120); }
+function startPoint() { const h = P.hole; if (usingGPS()) return P.gps; return h.tee || (h.path && h.path[0]) || null; }
+function defaultTarget(start) {
+  const h = P.hole; if (!start || !h.green) return null;
+  const D = dist(start, h.green); if ((h.par || 4) <= 3 || D < 250) return null;
+  if (h.path && h.path.length > 2) { // dogleg point ahead of us
+    for (let i = 1; i < h.path.length - 1; i++) { const p = h.path[i]; if (dist(p, h.green) < D - 40 && dist(start, p) > 60) return p; }
+  }
+  return dest(start, bearing(start, h.green), Math.min(settings.units === 'y' ? 201 : 220, D * 0.6));
+}
+function fitHole() {
+  const h = P.hole;
+  const padPlay = { t: $('#topPanel').offsetHeight + 62, b: $('#holeBar').offsetHeight + 50, l: 50, r: 76 };
+  if (P.edit || !h || !h.green) {
+    const pts = [];
+    if (h && h.tee) pts.push(h.tee); if (h && h.green) pts.push(h.green);
+    if (!pts.length) { // course overview
+      for (const x of P.course.holes) { if (x.tee) pts.push(x.tee); if (x.green) pts.push(x.green); }
+      if (!pts.length) pts.push(P.gps && dist(P.gps, P.course.center) < 3000 ? P.gps : P.course.center);
+    }
+    if (pts.length === 1) pts.push(dest(pts[0], 0, 250), dest(pts[0], Math.PI, 250));
+    MapV.fit(pts, 0, P.edit ? { t: padPlay.t, b: $('#holeBar').offsetHeight + $('#editBar').offsetHeight + 40, l: 30, r: 76 } : padPlay);
+  } else {
+    const s = startPoint() || h.green;
+    if (!P.targetSet) P.target = defaultTarget(s);
+    const pts = [s, h.green];
+    if (h.path) pts.push(...h.path.slice(1, -1).filter(p => dist(p, h.green) < dist(s, h.green)));
+    if (h.greenPoly) pts.push(...h.greenPoly);
+    if (P.target) pts.push(P.target);
+    if (dist(s, h.green) < 1) pts.push(dest(h.green, Math.PI, 60));
+    MapV.fit(pts, dist(s, h.green) > 1 ? bearing(s, h.green) : 0, padPlay);
+    P.fitFrom = s;
+  }
+  MapV.req();
+}
+function updatePanel() {
+  const h = P.hole, s = h && h.green ? startPoint() : null;
+  if (!s) { $('#dF').textContent = $('#dC').textContent = $('#dB').textContent = '–'; }
+  else {
+    const c = dist(s, h.green), fb = frontBack(s, h.green, h.greenPoly);
+    $('#dC').innerHTML = `${fmt(c)}<small>${U()}</small>`;
+    $('#dF').textContent = fb ? fmt(fb.front) : '–'; $('#dB').textContent = fb ? fmt(fb.back) : '–';
+  }
+  const gs = $('#gpsState');
+  if (P.gps) {
+    const g = usingGPS();
+    gs.className = g ? 'ok' : '';
+    gs.textContent = g ? `GPS ±${Math.round(conv(P.gps.acc))} ${U()} · distances from you` : (h && h.green ? `Distances from the tee · you are ${fmtU(dist(P.gps, h.green))} from this green` : `GPS ±${Math.round(conv(P.gps.acc))} ${U()}`);
+  } else if (!P.gpsErr) gs.textContent = 'Waiting for GPS… distances from the tee'; else gs.textContent = P.gpsErr + ' · distances from the tee';
+  // hazards
+  const hz = $('#haz'); hz.innerHTML = '';
+  if (s && P.haz.length && !P.edit) {
+    const o = s, G = xy(o, h.green), L = Math.hypot(G.x, G.y), ux = G.x / L, uy = G.y / L, out = [];
+    for (const z of P.haz) {
+      let mn = 1e9, mx = -1e9, along = 0, side = 0;
+      for (const v of z.poly) { const q = xy(o, v); const a = q.x * ux + q.y * uy; mn = Math.min(mn, a); mx = Math.max(mx, a); }
+      const cq = xy(o, z.c); along = cq.x * ux + cq.y * uy; side = ux * cq.y - uy * cq.x; // >0 = left
+      if (mx < 5 || along > L + 25) continue;
+      const lat = Math.abs(side) < 12 ? 'C' : side > 0 ? 'L' : 'R';
+      out.push({ t: z.t, mn: Math.max(0, mn), mx, lat });
+    }
+    out.sort((a, b) => a.mn - b.mn);
+    hz.innerHTML = out.slice(0, 4).map(z => `<div>${z.t === 'water' ? '💧 Water' : '⛱ Bunker'} ${z.lat} <i>${fmt(z.mn)}</i> / ${fmt(z.mx)}</div>`).join('');
+  }
+  // messages
+  const m = [];
+  if (h && !h.green && !P.edit) m.push(`Hole ${h.n} isn't mapped yet – tap ✏️ to place its tee and green.`);
+  $('#msg').innerHTML = m.map(t => `<div>${t}</div>`).join('');
+  if (P.shot && P.gps) $('#shotD').textContent = fmtU(dist(P.shot.start, P.gps));
+}
+
+/* ---------- GPS & wake lock ---------- */
+function startGPS() {
+  if (P.watch != null || !navigator.geolocation) { if (!navigator.geolocation) P.gpsErr = 'No GPS'; return; }
+  P.gpsErr = null;
+  P.watch = navigator.geolocation.watchPosition(p => {
+    P.gps = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }; P.gpsErr = null;
+    if (!P.userMoved && !P.edit && P.hole && P.hole.green) {
+      const s = startPoint();
+      if (!P.fitFrom || dist(s, P.fitFrom) > 12) fitHole();
+    }
+    updatePanel(); MapV.req();
+  }, e => { P.gpsErr = e.code === 1 ? 'Location blocked – allow it in settings' : 'No GPS signal'; updatePanel(); }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+}
+function stopGPS() { if (P.watch != null) { navigator.geolocation.clearWatch(P.watch); P.watch = null; } }
+async function keepAwake(on) {
+  try {
+    if (on && settings.wake && 'wakeLock' in navigator) { if (!P.wake) { P.wake = await navigator.wakeLock.request('screen'); P.wake.addEventListener('release', () => P.wake = null); } }
+    else if (!on && P.wake) { await P.wake.release(); P.wake = null; }
+  } catch (e) { }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && curScreen === 'play') keepAwake(true); });
+
+/* ---------- MAP RENDERER (rotated satellite view) ---------- */
+const MapV = {
+  cv: null, ctx: null, w: 1, h: 1, dpr: 1, c: { x: .5, y: .5 }, k: 1e6, rot: 0, tiles: new Map(), pending: false,
+  init() { this.cv = $('#map'); this.ctx = this.cv.getContext('2d'); addEventListener('resize', () => this.resize()); },
+  resize() { const r = this.cv.getBoundingClientRect(); if (!r.width) return; this.w = r.width; this.h = r.height; this.dpr = Math.min(devicePixelRatio || 1, 3); this.cv.width = Math.round(this.w * this.dpr); this.cv.height = Math.round(this.h * this.dpr); this.req(); },
+  req() { if (this.pending) return; this.pending = true; requestAnimationFrame(() => { this.pending = false; if (curScreen === 'play') drawPlay(); }); },
+  mpu() { return 40075016.686 * Math.cos(rad(unmerc(this.c).lat)); }, // metres per mercator unit
+  mpp() { return this.mpu() / this.k; },
+  toS(ll) { const m = merc(ll), dx = (m.x - this.c.x) * this.k, dy = (m.y - this.c.y) * this.k, cs = Math.cos(-this.rot), sn = Math.sin(-this.rot); return { x: dx * cs - dy * sn + this.w / 2, y: dx * sn + dy * cs + this.h / 2 }; },
+  fromS(x, y) { const dx = x - this.w / 2, dy = y - this.h / 2, cs = Math.cos(this.rot), sn = Math.sin(this.rot); return unmerc({ x: this.c.x + (dx * cs - dy * sn) / this.k, y: this.c.y + (dx * sn + dy * cs) / this.k }); },
+  anchor(ll, sx, sy) { const m = merc(ll), dx = sx - this.w / 2, dy = sy - this.h / 2, cs = Math.cos(this.rot), sn = Math.sin(this.rot); this.c = { x: m.x - (dx * cs - dy * sn) / this.k, y: m.y - (dx * sn + dy * cs) / this.k }; },
+  limitK(k) { const mpu = this.mpu(); return clamp(k, mpu / 40, mpu / 0.12); },
+  fit(pts, rot, pad) {
+    this.rot = rot; const cs = Math.cos(-rot), sn = Math.sin(-rot), o = merc(pts[0]);
+    let x0 = 1 / 0, x1 = -1 / 0, y0 = 1 / 0, y1 = -1 / 0;
+    for (const p of pts) { const m = merc(p), dx = m.x - o.x, dy = m.y - o.y, rx = dx * cs - dy * sn, ry = dx * sn + dy * cs; x0 = Math.min(x0, rx); x1 = Math.max(x1, rx); y0 = Math.min(y0, ry); y1 = Math.max(y1, ry); }
+    const aw = Math.max(60, this.w - pad.l - pad.r), ah = Math.max(60, this.h - pad.t - pad.b);
+    this.c = { x: o.x, y: o.y };
+    const mpu = 40075016.686 * Math.cos(rad(pts[0].lat));
+    this.k = clamp(Math.min(aw / Math.max(x1 - x0, 1e-12), ah / Math.max(y1 - y0, 1e-12)), mpu / 40, mpu / 0.12);
+    const sx = pad.l + aw / 2 - this.w / 2, sy = pad.t + ah / 2 - this.h / 2;
+    const rcx = (x0 + x1) / 2 - sx / this.k, rcy = (y0 + y1) / 2 - sy / this.k, c2 = Math.cos(rot), s2 = Math.sin(rot);
+    this.c = { x: o.x + rcx * c2 - rcy * s2, y: o.y + rcx * s2 + rcy * c2 };
+  },
+  tile(z, x, y) {
+    const key = z + '/' + x + '/' + y; let t = this.tiles.get(key);
+    if (!t) {
+      t = new Image(); t.onload = () => { t.ok = 1; this.req(); }; t.onerror = () => { t.bad = 1; }; t.src = TILE_URL(z, x, y); this.tiles.set(key, t);
+      if (this.tiles.size > 700) { let i = 0; for (const k of this.tiles.keys()) { if (i++ > 200) break; this.tiles.delete(k); } }
+    } else { this.tiles.delete(key); this.tiles.set(key, t); } // keep recently used at the end
+    return t;
+  },
+  drawTiles(ctx) {
+    const k = this.k; const zf = Math.round(Math.log2(k * Math.min(this.dpr, 2) / 256)); const z = clamp(zf, 2, 19);
+    const R = Math.hypot(this.w, this.h) / 2 / k;
+    ctx.save(); ctx.translate(this.w / 2, this.h / 2); ctx.rotate(-this.rot);
+    for (const zz of [z - 3, z - 1, z]) {
+      if (zz < 1) continue; const n = 2 ** zz;
+      const i0 = Math.floor((this.c.x - R) * n), i1 = Math.floor((this.c.x + R) * n), j0 = Math.floor((this.c.y - R) * n), j1 = Math.floor((this.c.y + R) * n);
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) > 220) continue;
+      const sz = k / n;
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        if (j < 0 || j >= n) continue;
+        // skip tiles fully outside the rotated view circle
+        const cx = ((i + .5) / n - this.c.x) * k, cy = ((j + .5) / n - this.c.y) * k; if (Math.hypot(cx, cy) > R * k + sz * .75) continue;
+        const t = this.tile(zz, ((i % n) + n) % n, j);
+        if (t.ok) ctx.drawImage(t, (i / n - this.c.x) * k, (j / n - this.c.y) * k, sz + .8, sz + .8);
+      }
+    }
+    ctx.restore();
+  }
+};
+
+function pill(ctx, x, y, text, bg = '#0f1b2d', fg = '#fff') {
+  ctx.font = '700 15px system-ui,Roboto,sans-serif';
+  const w = ctx.measureText(text).width + 18, h = 26;
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - h / 2, w, h, 8) : ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill();
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 1);
+}
+function polyPath(ctx, poly) { ctx.beginPath(); poly.forEach((p, i) => { const s = MapV.toS(p); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); ctx.closePath(); }
+function flag(ctx, s) {
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(s.x - 17, s.y - 46, 34, 34, 9) : ctx.rect(s.x - 17, s.y - 46, 34, 34); ctx.fill();
+  ctx.fillStyle = '#5b6cf0'; ctx.beginPath(); ctx.moveTo(s.x - 8, s.y - 20); ctx.lineTo(s.x - 6, s.y - 38); ctx.quadraticCurveTo(s.x + 4, s.y - 40, s.x + 9, s.y - 37); ctx.lineTo(s.x + 6, s.y - 26); ctx.quadraticCurveTo(s.x - 1, s.y - 28, s.x - 6, s.y - 27); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s.x, s.y - 12); ctx.lineTo(s.x, s.y - 4); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, 3.5, 0, 7); ctx.fill();
+}
+function drawPlay() {
+  const M = MapV, ctx = M.ctx; if (!ctx) return;
+  ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0);
+  ctx.fillStyle = '#1b3324'; ctx.fillRect(0, 0, M.w, M.h);
+  M.drawTiles(ctx);
+  const h = P.hole; if (!h) return;
+  ctx.lineJoin = ctx.lineCap = 'round';
+  if (P.edit) {
+    ctx.lineWidth = 2; ctx.strokeStyle = '#f2d34b';
+    for (const g of P.course.greens || []) { polyPath(ctx, g.poly); ctx.stroke(); }
+    for (const x of P.course.holes) { // other holes faintly
+      if (x === h || !x.green) continue; const g = M.toS(x.green); ctx.fillStyle = '#ffffffaa'; ctx.font = '700 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText(x.n, g.x, g.y - 8);
+    }
+    if (h.tee && h.green) { const a = M.toS(h.tee), b = M.toS(h.green); ctx.strokeStyle = '#ffffffcc'; ctx.setLineDash([8, 7]); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]); }
+    if (h.greenPoly) { polyPath(ctx, h.greenPoly); ctx.fillStyle = '#3ccf9155'; ctx.fill(); }
+    if (h.tee) { const a = M.toS(h.tee); ctx.fillStyle = '#5b6cf0'; ctx.beginPath(); ctx.arc(a.x, a.y, 11, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('T', a.x, a.y + 1); }
+    if (h.green) flag(ctx, M.toS(h.green));
+  } else if (h.green) {
+    const s = startPoint() || h.green, S = M.toS(s), G = M.toS(h.green);
+    if (h.greenPoly) { polyPath(ctx, h.greenPoly); ctx.strokeStyle = '#ffffff70'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    if (usingGPS() && h.tee) { const t = M.toS(h.tee); ctx.fillStyle = '#ffffffcc'; ctx.beginPath(); ctx.arc(t.x, t.y, 4, 0, 7); ctx.fill(); }
+    const T = P.target ? M.toS(P.target) : null;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.shadowColor = '#0008'; ctx.shadowBlur = 4;
+    const R = 26;
+    const seg = (a, b, cutA, cutB) => { const L = Math.hypot(b.x - a.x, b.y - a.y); if (L < cutA + cutB + 2) return; const ux = (b.x - a.x) / L, uy = (b.y - a.y) / L; ctx.beginPath(); ctx.moveTo(a.x + ux * cutA, a.y + uy * cutA); ctx.lineTo(b.x - ux * cutB, b.y - uy * cutB); ctx.stroke(); };
+    if (T) { seg(S, T, 14, R + 4); seg(T, G, R + 4, 6); } else seg(S, G, 14, 6);
+    ctx.shadowBlur = 0;
+    if (T) {
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(T.x, T.y, R, 0, 7); ctx.stroke();
+      ctx.fillStyle = '#ffffff22'; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(T.x, T.y, 3, 0, 7); ctx.fill();
+      const d1 = dist(s, P.target), d2 = dist(P.target, h.green);
+      const lab = (a, b, txt) => { const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; pill(ctx, clamp(mx - 58, 40, M.w - 40), my, txt); };
+      lab(S, T, fmtU(d1)); lab(T, G, fmtU(d2));
+    }
+    flag(ctx, G);
+    if (!usingGPS()) { ctx.fillStyle = '#f2d34b'; ctx.beginPath(); ctx.arc(S.x, S.y, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#0f1b2d'; ctx.font = '800 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('T', S.x, S.y + 1); }
+  }
+  // shot measuring line
+  if (P.shot && P.gps) { const a = M.toS(P.shot.start), b = M.toS(P.gps); ctx.strokeStyle = '#f2d34b'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#f2d34b'; ctx.beginPath(); ctx.arc(a.x, a.y, 6, 0, 7); ctx.fill(); }
+  // player
+  if (P.gps) {
+    const g = M.toS(P.gps), r = clamp(P.gps.acc / M.mpp(), 0, 400);
+    ctx.fillStyle = '#5b8cff2e'; ctx.beginPath(); ctx.arc(g.x, g.y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(g.x, g.y, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = '#4a6cff'; ctx.beginPath(); ctx.arc(g.x, g.y, 7, 0, 7); ctx.fill();
+  }
+  // attribution
+  ctx.font = '10px system-ui'; ctx.fillStyle = '#ffffffb0'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText('© Esri, Maxar · © OpenStreetMap', 8, M.h - (P.edit ? 236 : 100));
+}
+
+/* gestures: drag target ring, pan, pinch-zoom, tap, double-tap */
+const ptrs = new Map(); let gest = null, lastTap = 0;
+function bindGestures() {
+  const cv = MapV.cv;
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId); const p = pos(e); ptrs.set(e.pointerId, p);
+    if (ptrs.size === 1) {
+      gest = { type: 'pan', start: p, last: p, moved: 0, t: Date.now() };
+      if (!P.edit && P.target) { const ts = MapV.toS(P.target); if (Math.hypot(ts.x - p.x, ts.y - p.y) < 46) gest.type = 'target'; }
+    } else if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()], mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      gest = { type: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, k0: MapV.k, anchor: MapV.fromS(mid.x, mid.y), moved: 99 };
+    }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId) || !gest) return; const p = pos(e); ptrs.set(e.pointerId, p);
+    if (gest.type === 'pinch' && ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()], mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      MapV.k = MapV.limitK(gest.k0 * Math.hypot(a.x - b.x, a.y - b.y) / gest.d0); MapV.anchor(gest.anchor, mid.x, mid.y); P.userMoved = true;
+    } else if (gest.type === 'pan') {
+      const dx = p.x - gest.last.x, dy = p.y - gest.last.y; gest.moved += Math.abs(dx) + Math.abs(dy); gest.last = p;
+      if (gest.moved > 8) { const cs = Math.cos(MapV.rot), sn = Math.sin(MapV.rot); MapV.c.x -= (dx * cs - dy * sn) / MapV.k; MapV.c.y -= (dx * sn + dy * cs) / MapV.k; P.userMoved = true; }
+    } else if (gest.type === 'target') { P.target = MapV.fromS(p.x, p.y); P.targetSet = true; }
+    MapV.req();
+  });
+  const up = e => {
+    if (!ptrs.has(e.pointerId)) return; const p = pos(e); ptrs.delete(e.pointerId);
+    if (gest && gest.type === 'pan' && gest.moved <= 8 && Date.now() - gest.t < 450) {
+      const now = Date.now();
+      if (now - lastTap < 320 && !P.edit) { lastTap = 0; P.userMoved = false; P.targetSet = false; fitHole(); updatePanel(); }
+      else { lastTap = now; onTap(p); }
+    }
+    if (ptrs.size === 0) gest = null; else if (gest && gest.type === 'pinch') gest = null;
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); const p = pos(e), a = MapV.fromS(p.x, p.y); MapV.k = MapV.limitK(MapV.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); MapV.anchor(a, p.x, p.y); P.userMoved = true; MapV.req(); }, { passive: false });
+}
+function onTap(p) {
+  const ll = MapV.fromS(p.x, p.y);
+  if (P.edit) return placeEdit(ll);
+  if (P.hole && P.hole.green && (P.hole.par || 4) >= 3) { P.target = ll; P.targetSet = true; MapV.req(); }
+}
+
+/* ---------- hole mapping (edit mode) ---------- */
+function beginEdit() {
+  P.edit = 'tee'; P.userMoved = false;
+  $('#editBar').hidden = false; $('#sideBtns').style.display = 'none'; $('#holeBar').style.zIndex = 8;
+  if (!P.hole.tee) P.edit = 'tee'; else if (!P.hole.green) P.edit = 'green';
+  refreshEditBar(); fitHole(); updatePanel();
+}
+function endEdit(silent) {
+  if (!P.edit) return; P.edit = null;
+  $('#editBar').hidden = true; $('#sideBtns').style.display = '';
+  saveCourse(P.course); P.haz = hazardsFor(P.hole);
+  if (!silent) { fitHole(); updatePanel(); updateHoleBar(); toast('Hole saved ✔'); }
+}
+function refreshEditBar() {
+  const h = P.hole;
+  $('#eTitle').textContent = `Map hole ${h.n}`;
+  segInit('#eWhich', P.edit, v => { P.edit = v; refreshEditBar(); });
+  segInit('#ePar', h.par || 4, v => { h.par = +v; saveCourse(P.course); updateHoleBar(); });
+  $('#eSi').value = h.si || '';
+  $('#eHint').textContent = P.edit === 'tee' ? 'Tap the map where the tee box is (or stand on the tee and tap My position).' : 'Tap the middle of the green. Yellow outlines are greens found on the map – tapping inside one snaps to it.';
+}
+$('#eSi').onchange = () => { const v = parseInt($('#eSi').value, 10); P.hole.si = v >= 1 && v <= 18 ? v : null; saveCourse(P.course); updateHoleBar(); };
+function placeEdit(ll) {
+  const h = P.hole;
+  if (P.edit === 'tee') {
+    h.tee = pt(ll);
+    if (h.path && h.path.length > 2) h.path[0] = h.tee; else h.path = h.green ? [h.tee, h.green] : null;
+    if (!h.green) P.edit = 'green';
+  } else {
+    const g = (P.course.greens || []).find(gr => inPoly(ll, gr.poly));
+    h.green = g ? g.c : pt(ll); h.greenPoly = g ? g.poly : null;
+    if (h.path && h.path.length > 2) h.path[h.path.length - 1] = h.green; else h.path = h.tee ? [h.tee, h.green] : null;
+    if (!h.tee) P.edit = 'tee';
+  }
+  if (h.tee && h.green && !h.par) h.par = holeLen(h) < 230 ? 3 : holeLen(h) < 440 ? 4 : 5;
+  saveCourse(P.course); refreshEditBar(); MapV.req();
+}
+$('#eGps').onclick = () => { if (!P.gps) return toast('No GPS position yet'); const w = P.edit; placeEdit(P.gps); toast(`${w === 'tee' ? 'Tee' : 'Green'} set to your position`); };
+$('#eDone').onclick = () => endEdit();
+$('#bEdit').onclick = () => beginEdit();
+
+/* ---------- shot measuring ---------- */
+$('#bShot').onclick = () => {
+  if (!P.gps) return toast('Waiting for GPS…');
+  P.shot = { start: { lat: P.gps.lat, lon: P.gps.lon } }; $('#shotBar').hidden = false; updatePanel(); MapV.req();
+  toast('Marked your ball. Walk to where it landed.');
+};
+$('#shotCancel').onclick = () => { P.shot = null; $('#shotBar').hidden = true; MapV.req(); };
+$('#shotSave').onclick = () => {
+  if (!P.shot || !P.gps) return; const d = dist(P.shot.start, P.gps);
+  const shots = st.get('gc_shots', []); shots.push({ d: Math.round(d), date: Date.now(), course: P.course.name, hole: P.hole.n }); st.set('gc_shots', shots.slice(-500));
+  if (P.round) { P.round.shots = P.round.shots || []; P.round.shots.push({ hole: P.hole.n, d: Math.round(d) }); st.set('gc_active', P.round); }
+  toast(`Shot saved: ${fmtU(d)}`); P.shot = null; $('#shotBar').hidden = true; MapV.req();
+};
+
+/* ---------- SCORING ---------- */
+function receivedStrokes(round, n) {
+  const ph = Math.max(0, Math.round((round.hcp || 0) * (round.allow ?? 100) / 100));
+  const N = round.holes.length, phN = N >= 18 ? ph : Math.round(ph * N / 18);
+  const c = getCourse(round.courseId);
+  const si = hn => { const sc = round.scores[hn]; if (sc && sc.si) return sc.si; const h = c && c.holes.find(x => x.n === hn); return (h && h.si) || 50 + hn; };
+  const order = round.holes.slice().sort((a, b) => si(a) - si(b));
+  const rank = order.indexOf(n) + 1;
+  return Math.floor(phN / N) + (rank <= phN % N ? 1 : 0);
+}
+function points(round, n) { const sc = round.scores[n]; if (!sc) return null; return Math.max(0, 2 + sc.par + receivedStrokes(round, n) - sc.s); }
+$('#scoreChip').onclick = () => openScore();
+$('#holeNo').onclick = $('#holeInfo').onclick = () => { if (P.round && !P.round.skip) openScore(); };
+$('#bCard').onclick = () => openCard();
+function openScore() {
+  const h = P.hole, r = P.round; if (!r) return;
+  const old = r.scores[h.n];
+  const sc = Object.assign({ s: h.par || 4, p: 2, fw: null, pen: 0 }, old || {});
+  const draw = () => {
+    const gir = sc.s - sc.p <= (h.par || 4) - 2;
+    openModal(`<h2>Hole ${h.n} · Par ${h.par || '–'}${h.si ? ' · S.I. ' + h.si : ''}</h2>
+      <div class="card">
+        <div class="field"><label>Strokes</label><div class="stepper"><button data-k="s" data-d="-1">−</button><b>${sc.s}</b><button data-k="s" data-d="1">+</button></div></div>
+        <div class="field"><label>Putts</label><div class="stepper"><button data-k="p" data-d="-1">−</button><b>${sc.p}</b><button data-k="p" data-d="1">+</button></div></div>
+        <div class="field"><label>Penalties</label><div class="stepper"><button data-k="pen" data-d="-1">−</button><b>${sc.pen}</b><button data-k="pen" data-d="1">+</button></div></div>
+        ${(h.par || 4) > 3 ? `<div class="field"><label>Fairway</label><div class="seg" id="fwSeg"><button data-v="L">← Left</button><button data-v="H">Hit</button><button data-v="R">Right →</button></div></div>` : ''}
+        <div class="field"><label>Green in regulation</label><b style="color:${gir ? 'var(--grn)' : 'var(--mut)'}">${gir ? 'Yes ✔' : 'No'}</b></div>
+      </div>
+      <div class="row"><button class="btn ghost grow" id="scClear">Clear</button><button class="btn grow" id="scSave">${P.idx < P.list.length - 1 ? 'Save & next hole' : 'Save & view card'}</button></div>`);
+    $$('#sheet .stepper button').forEach(b => b.onclick = () => { const k = b.dataset.k; sc[k] = clamp(sc[k] + (+b.dataset.d), k === 's' ? 1 : 0, 20); if (k === 'p' && sc.p > sc.s) sc.p = sc.s; if (k === 's' && sc.p > sc.s) sc.p = sc.s; draw(); });
+    if ($('#fwSeg')) segInit('#fwSeg', sc.fw, v => sc.fw = v);
+    $('#scClear').onclick = () => { delete r.scores[h.n]; st.set('gc_active', r); closeModal(); updateHoleBar(); };
+    $('#scSave').onclick = () => {
+      sc.par = h.par || 4; sc.si = h.si || null; if (sc.par <= 3) sc.fw = null;
+      r.scores[h.n] = sc; st.set('gc_active', r); closeModal(); updateHoleBar();
+      if (P.idx < P.list.length - 1) setHole(P.idx + 1); else openCard();
+    };
+  };
+  draw();
+}
+function roundCalc(r) {
+  let s = 0, par = 0, putts = 0, pts = 0, fw = 0, fwN = 0, gir = 0, n = 0, pen = 0;
+  for (const hn of r.holes) {
+    const sc = r.scores[hn]; if (!sc) continue;
+    n++; s += sc.s; par += sc.par; putts += sc.p; pen += sc.pen || 0; pts += points(r, hn) || 0;
+    if (sc.par > 3 && sc.fw) { fwN++; if (sc.fw === 'H') fw++; }
+    if (sc.s - sc.p <= sc.par - 2) gir++;
+  }
+  return { s, par, putts, pts, fw, fwN, gir, n, pen, toPar: s - par };
+}
+const toParTxt = v => v === 0 ? 'E' : (v > 0 ? '+' + v : String(v));
+function cardTable(r, course) {
+  const half = (list, label) => {
+    let rows = '', ts = 0, tp = 0, tpu = 0, tpts = 0, any = false;
+    for (const hn of list) {
+      const sc = r.scores[hn], h = course && course.holes.find(x => x.n === hn);
+      const par = sc ? sc.par : (h ? h.par : ''), si = sc ? (sc.si || '') : (h && h.si) || '';
+      let cls = '';
+      if (sc) { const d = sc.s - sc.par; cls = d <= -2 ? 'eagle' : d === -1 ? 'birdie' : d === 1 ? 'bogey' : d >= 2 ? 'dbl' : ''; ts += sc.s; tpu += sc.p; tpts += points(r, hn); any = true; }
+      tp += +par || 0;
+      rows += `<tr><td><b>${hn}</b></td><td>${par}</td><td>${si}</td><td>${sc ? `<span class="b ${cls}">${sc.s}</span>` : '·'}</td><td>${sc ? sc.p : '·'}</td>${r.mode === 'stableford' ? `<td>${sc ? points(r, hn) : '·'}</td>` : ''}</tr>`;
+    }
+    rows += `<tr class="tot"><td>${label}</td><td>${tp}</td><td></td><td>${any ? ts : ''}</td><td>${any ? tpu : ''}</td>${r.mode === 'stableford' ? `<td>${any ? tpts : ''}</td>` : ''}</tr>`;
+    return rows;
+  };
+  const head = `<tr><th>Hole</th><th>Par</th><th>SI</th><th>Score</th><th>Putts</th>${r.mode === 'stableford' ? '<th>Pts</th>' : ''}</tr>`;
+  let body;
+  if (r.holes.length > 9) body = half(r.holes.slice(0, 9), 'OUT') + half(r.holes.slice(9), 'IN');
+  else body = half(r.holes, 'TOTAL');
+  return `<table class="sc">${head}${body}</table>`;
+}
+function summaryBox(r) {
+  const c = roundCalc(r);
+  return `<div class="stats" style="margin:12px 0">
+    <div class="stat"><span>Score</span><b>${c.n ? c.s : '–'} <small style="font-size:15px;color:var(--mut)">${c.n ? toParTxt(c.toPar) : ''}</small></b></div>
+    <div class="stat"><span>${r.mode === 'stableford' ? 'Stableford pts' : 'Putts'}</span><b>${r.mode === 'stableford' ? c.pts : c.putts}</b></div>
+    <div class="stat"><span>Fairways hit</span><b>${c.fwN ? Math.round(c.fw * 100 / c.fwN) + '%' : '–'}</b></div>
+    <div class="stat"><span>GIR</span><b>${c.n ? Math.round(c.gir * 100 / c.n) + '%' : '–'}</b></div>
+  </div>`;
+}
+function openCard() {
+  const r = P.round; if (!r) return;
+  openModal(`<h2>${esc(r.courseName)}</h2><div class="small">Handicap ${r.hcp} · ${r.mode === 'stableford' ? 'Stableford' : 'Stroke play'}</div>
+    ${summaryBox(r)}${cardTable(r, P.course)}
+    <div class="row" style="margin-top:14px"><button class="btn danger grow" id="cDiscard">Discard</button><button class="btn ghost grow" id="cBack">Keep playing</button></div>
+    <button class="btn big" style="margin-top:10px" id="cFinish">Finish round</button>`);
+  $('#cBack').onclick = closeModal;
+  $('#cDiscard').onclick = () => { if (confirm('Discard this round?')) { st.del('gc_active'); closeModal(); P.round = null; show('home', false); } };
+  $('#cFinish').onclick = () => {
+    if (!Object.keys(r.scores).length) return toast('Enter at least one hole score first');
+    r.finished = Date.now(); const all = getRounds(); all.unshift(r); st.set('gc_rounds', all); st.del('gc_active');
+    closeModal(); P.round = null; show('rounds', false); toast('Round saved ✔'); showRound(r.id);
+  };
+}
+
+/* ---------- ROUNDS / STATS ---------- */
+function renderRounds() {
+  const rs = getRounds();
+  let s18 = [], fw = 0, fwN = 0, gir = 0, holes = 0, putts = 0, best = null;
+  for (const r of rs) { const c = roundCalc(r); if (c.n >= 18) s18.push(c.s); fw += c.fw; fwN += c.fwN; gir += c.gir; holes += c.n; putts += c.putts; if (c.n >= 9 && (!best || c.toPar / c.n < best.toPar / best.n)) best = c; }
+  const shots = st.get('gc_shots', []); const longest = shots.reduce((m, x) => Math.max(m, x.d), 0);
+  $('#statsBox').innerHTML = `<div class="stats">
+    <div class="stat"><span>Rounds</span><b>${rs.length}</b></div>
+    <div class="stat"><span>Avg 18-hole score</span><b>${s18.length ? (s18.reduce((a, b) => a + b, 0) / s18.length).toFixed(1) : '–'}</b></div>
+    <div class="stat"><span>Fairways hit</span><b>${fwN ? Math.round(fw * 100 / fwN) + '%' : '–'}</b></div>
+    <div class="stat"><span>Greens in reg.</span><b>${holes ? Math.round(gir * 100 / holes) + '%' : '–'}</b></div>
+    <div class="stat"><span>Putts / hole</span><b>${holes ? (putts / holes).toFixed(2) : '–'}</b></div>
+    <div class="stat"><span>Longest shot</span><b>${longest ? fmtU(longest) : '–'}</b></div>
+  </div>`;
+  $('#roundList').innerHTML = rs.length ? rs.map(r => { const c = roundCalc(r); return `<button class="item" data-id="${r.id}"><div class="ic" style="background:linear-gradient(135deg,#5b6cf0,#3e4fd6)">📋</div><div><div class="t">${esc(r.courseName)}</div><div class="s">${new Date(r.date).toLocaleDateString()} · ${c.n} holes${r.mode === 'stableford' ? ' · ' + c.pts + ' pts' : ''}</div></div><div class="r">${c.s} (${toParTxt(c.toPar)})</div></button>`; }).join('')
+    : '<div class="empty">Finished rounds will show here.</div>';
+  $$('#roundList .item').forEach(b => b.onclick = () => showRound(b.dataset.id));
+}
+function showRound(id) {
+  const r = getRounds().find(x => x.id === id); if (!r) return;
+  const shots = (r.shots || []).map(s => `H${s.hole}: ${fmtU(s.d)}`).join(' · ');
+  openModal(`<h2>${esc(r.courseName)}</h2><div class="small">${new Date(r.date).toLocaleString()} · HCP ${r.hcp} · ${r.mode === 'stableford' ? 'Stableford' : 'Stroke play'}</div>
+    ${summaryBox(r)}${cardTable(r, getCourse(r.courseId))}
+    ${shots ? `<p class="small">Measured shots: ${shots}</p>` : ''}
+    <div class="row" style="margin-top:14px"><button class="btn danger grow" id="rDel">Delete</button><button class="btn ghost grow" id="rShare">Share</button><button class="btn grow" id="rClose">Close</button></div>`);
+  $('#rClose').onclick = closeModal;
+  $('#rDel').onclick = () => { if (confirm('Delete this round?')) { st.set('gc_rounds', getRounds().filter(x => x.id !== id)); closeModal(); renderRounds(); } };
+  $('#rShare').onclick = () => {
+    const c = roundCalc(r); const txt = `⛳ ${r.courseName} – ${new Date(r.date).toLocaleDateString()}\nScore ${c.s} (${toParTxt(c.toPar)}) over ${c.n} holes${r.mode === 'stableford' ? `, ${c.pts} Stableford pts` : ''}\nPutts ${c.putts} · FIR ${c.fwN ? Math.round(c.fw * 100 / c.fwN) : 0}% · GIR ${c.n ? Math.round(c.gir * 100 / c.n) : 0}%`;
+    if (navigator.share) navigator.share({ text: txt }).catch(() => { }); else navigator.clipboard.writeText(txt).then(() => toast('Copied to clipboard'));
+  };
+}
+
+/* ---------- SETTINGS / DATA ---------- */
+function renderSettings() {
+  segInit('#unitSeg', settings.units, v => { settings.units = v; saveSettings(); });
+  $('#setHcp').value = settings.hcp; $('#setAllow').value = settings.allow; $('#setWake').checked = settings.wake;
+  $('#aboutTxt').innerHTML = `Golf Course v${APP_VER}<br>${TILE_ATTR}.<br>Web app: <a href="${PAGES_URL}">${PAGES_URL}</a>`;
+}
+$('#setHcp').onchange = () => { const v = parseFloat($('#setHcp').value); if (isFinite(v)) { settings.hcp = v; saveSettings(); } };
+$('#setAllow').onchange = () => { const v = parseFloat($('#setAllow').value); if (isFinite(v)) { settings.allow = v; saveSettings(); } };
+$('#setWake').onchange = () => { settings.wake = $('#setWake').checked; saveSettings(); };
+async function shareJSON(obj, name) {
+  const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
+  try { const f = new File([blob], name, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  toast('Saved to Downloads');
+}
+$('#exportBtn').onclick = () => {
+  const courses = courseIndex().map(c => getCourse(c.id)).filter(Boolean);
+  shareJSON({ type: 'golf-backup', v: 1, date: Date.now(), settings, courses, rounds: getRounds(), shots: st.get('gc_shots', []) }, `golf-backup-${new Date().toISOString().slice(0, 10)}.json`);
+};
+$('#importBtn').onclick = () => $('#importFile').click();
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.type === 'golf-course' && d.course) { const c = d.course; const ex = courseIndex().find(x => x.id === c.id); if (ex && !confirm(`Replace your copy of ${c.name}?`)) return; saveCourse(c); toast(`Imported ${esc(c.name)}`); }
+    else if (d.type === 'golf-backup') {
+      let nc = 0, nr = 0; for (const c of d.courses || []) { saveCourse(c); nc++; }
+      const rs = getRounds(); for (const r of d.rounds || []) if (!rs.find(x => x.id === r.id)) { rs.push(r); nr++; }
+      rs.sort((a, b) => b.date - a.date); st.set('gc_rounds', rs);
+      if (d.shots) st.set('gc_shots', st.get('gc_shots', []).concat(d.shots).slice(-500));
+      toast(`Restored ${nc} courses and ${nr} rounds`);
+    } else toast('That file isn\'t a golf course or backup file');
+  } catch (err) { toast('Could not read that file'); }
+};
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+$('#installBtn').onclick = async () => { if (installEvt) { installEvt.prompt(); installEvt = null; } else toast('Open in Chrome and use ⋮ → Add to Home screen (iPhone: Safari → Share → Add to Home Screen)', 5000); };
+$('#updateBtn').onclick = () => { open(APK_URL, '_blank'); };
+$('#shareAppBtn').onclick = () => { const t = `Golf GPS & scorecard app – ${PAGES_URL}`; if (navigator.share) navigator.share({ text: t, url: PAGES_URL }).catch(() => { }); else navigator.clipboard.writeText(PAGES_URL).then(() => toast('Link copied')); };
+$('#wipeBtn').onclick = () => { if (confirm('Delete ALL courses, rounds and settings?') && confirm('Are you sure? This cannot be undone.')) { Object.keys(localStorage).filter(k => k.startsWith('gc_')).forEach(k => localStorage.removeItem(k)); settings = { units: 'm', hcp: 18, allow: 100, wake: true, mode: 'stroke' }; toast('All data cleared'); renderSettings(); } };
+
+/* ---------- start ---------- */
+MapV.init(); bindGestures();
+history.replaceState({ s: 'home' }, '');
+renderHome();
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/^localhost$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
+</script>
+</body>
+</html>
