@@ -63,5 +63,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          VER=$(grep -oP "APP_VER = '\K[^']+" index.html)
           gh release delete latest --cleanup-tag -y || true
-          gh release create latest golf-course.apk --title "Golf Course – latest APK" --notes "Built from ${GITHUB_SHA::7}. Download golf-course.apk on your phone and install it."
+          gh release create latest golf-course.apk --title "Golf Course v$VER" --notes "Built from ${GITHUB_SHA::7}. Download golf-course.apk on your phone and install it."

@@ -181,7 +181,7 @@ a{color:var(--acc)}
     <div class="card">
       <div class="tools">
         <button class="btn ghost small" id="installBtn">📲 Install app</button>
-        <button class="btn ghost small" id="updateBtn">🔄 Update (APK)</button>
+        <button class="btn ghost small" id="updateBtn">🔄 Update</button>
         <button class="btn ghost small" id="shareAppBtn">📤 Share app</button>
         <button class="btn danger small" id="wipeBtn">🗑 Clear all data</button>
       </div>
@@ -283,7 +283,7 @@ a{color:var(--acc)}
    Golf Course – GPS rangefinder + scorecard
    Single-file app: data, geo maths, map renderer, screens.
    ========================================================= */
-const APP_VER = '1.1.0';
+const APP_VER = '1.2.0';
 const REPO = 'm9r1u5/Golf-course-';
 const PAGES_URL = 'https://m9r1u5.github.io/Golf-course-/';
 const APK_URL = `https://github.com/${REPO}/releases/latest/download/golf-course.apk`;
@@ -382,14 +382,16 @@ const getRounds = () => st.get('gc_rounds', []);
 const getActive = () => st.get('gc_active', null);
 
 /* ---------- OpenStreetMap course data ---------- */
-async function overpass(q) {
+async function overpass(q, ms = 35000) {
   let last;
   for (const u of OVERPASS) {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
     try {
-      const r = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-      if (r.ok) return await r.json();
+      const r = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ac.signal });
+      if (r.ok) { const j = await r.json(); clearTimeout(tm); return j; }
       last = 'HTTP ' + r.status;
-    } catch (e) { last = e.message; }
+    } catch (e) { last = e.name === 'AbortError' ? 'took too long' : e.message; }
+    clearTimeout(tm);
   }
   throw new Error('Course map server busy (' + last + '). Try again in a minute.');
 }
@@ -440,18 +442,19 @@ function buildCourse(meta, json) {
   };
 }
 async function fetchOSMCourse(meta) {
+  // One request: features inside the course outline, a "count" separator, then features within 1.5 km (fallback).
+  // Only golf features are fetched – big rivers/dams (e.g. the Vaal) made the old download huge and slow.
   const { osm, center } = meta;
-  const body = f => `way["golf"]${f};relation["golf"]${f};way["natural"="water"]${f};`;
-  let json = null;
-  if (osm && (osm.type === 'way' || osm.type === 'relation')) {
-    try { json = await overpass(`[out:json][timeout:60];${osm.type}(${osm.id});map_to_area->.a;(${body('(area.a)')});out geom;`); } catch (e) { json = null; }
-  }
-  const holesIn = j => j && (j.elements || []).some(e => e.tags && e.tags.golf === 'hole');
-  if (!holesIn(json)) {
-    const j2 = await overpass(`[out:json][timeout:60];(${body(`(around:1600,${center.lat},${center.lon})`)});out geom;`);
-    if (holesIn(j2) || !json) json = j2;
-  }
-  return buildCourse(meta, json);
+  const body = f => `way["golf"]${f};relation["golf"]${f};`;
+  const near = `(${body(`(around:1500,${center.lat},${center.lon})`)})->.n;`;
+  const q = (osm && (osm.type === 'way' || osm.type === 'relation'))
+    ? `[out:json][timeout:50];${osm.type}(${osm.id});map_to_area->.a;(${body('(area.a)')})->.i;${near}.i out geom;.i out count;.n out geom;`
+    : `[out:json][timeout:50];${near}.n out count;.n out geom;`;
+  const j = await overpass(q, 50000), els = j.elements || [];
+  const sep = els.findIndex(e => e.type === 'count');
+  const inside = els.slice(0, Math.max(0, sep)), around = els.slice(sep + 1);
+  const holesIn = a => a.some(e => e.tags && e.tags.golf === 'hole');
+  return buildCourse(meta, { elements: holesIn(inside) || !holesIn(around) && inside.length ? inside : around });
 }
 
 /* ---------- screens & navigation ---------- */
@@ -572,19 +575,24 @@ $('#nearBtn').onclick = async () => {
     showResults(list, list.length ? 'Courses near you' : 'No courses found within 50 km');
   } catch (err) { $('#results').innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
 };
+let picking = false;
 async function pickResult(r) {
+  if (picking) { toast('<span class="spin"></span>Still downloading – please wait…', 3000); return; }
   const existing = courseIndex().find(c => (c.osm && r.osm && c.osm === r.osm.type + r.osm.id) || (!r.osm && c.name === r.name));
   if (existing) return openSetup(existing.id);
   if (!r.golf) return newManualCourse(r.name + ' Golf', r.center, r.place);
   if (/no name on map/.test(r.name)) { const nm = prompt('This course has no name on the map. What is it called?', ''); if (nm === null) return; r = Object.assign({}, r, { name: nm.trim() || r.name.replace(' (no name on map)', '') }); }
   toast('<span class="spin"></span>Downloading course map…', 60000);
+  picking = true;
   try {
     const c = await fetchOSMCourse({ name: r.name, place: r.place, center: r.center, osm: r.osm });
+    picking = false;
     if (!saveCourse(c)) return;
     const mapped = c.holes.filter(h => h.green).length;
     toast(mapped ? `Course loaded – ${mapped} of ${c.holes.length} holes mapped` : 'Course found, but its holes aren\'t mapped yet. Tap "Map / edit holes" to add them.', 4500);
     openSetup(c.id);
   } catch (err) { toast(esc(err.message), 4500); }
+  picking = false;
 }
 function newManualCourse(name, center, place) {
   const nm = prompt('Course name', name || ''); if (!nm) return;
@@ -1201,7 +1209,24 @@ $('#importFile').onchange = async e => {
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
 $('#installBtn').onclick = async () => { if (installEvt) { installEvt.prompt(); installEvt = null; } else toast('Open in Chrome and use ⋮ → Add to Home screen (iPhone: Safari → Share → Add to Home Screen)', 5000); };
-$('#updateBtn').onclick = () => { open(APK_URL, '_blank'); };
+const isApk = () => !!(window.Capacitor && (window.Capacitor.isNativePlatform ? window.Capacitor.isNativePlatform() : true));
+const verNum = v => String(v || '').replace(/[^\d.]/g, '').split('.').map(Number).reduce((a, n, i) => a + (n || 0) * [1e6, 1e3, 1][i], 0);
+async function checkUpdate(manual) {
+  if (manual) toast('<span class="spin"></span>Checking for updates…', 15000);
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/latest`, { cache: 'no-store' });
+    if (!r.ok) throw new Error();
+    const rel = await r.json(), latest = (rel.name || '').match(/v?(\d+\.\d+\.\d+)/);
+    const newer = latest && verNum(latest[1]) > verNum(APP_VER);
+    if (!newer) { if (manual) toast(`You have the latest version (v${APP_VER}) ✔`); return; }
+    if (!manual) { toast(`Update v${latest[1]} available – Settings → Update`, 4000); return; }
+    if (!confirm(`Version ${latest[1]} is available (you have ${APP_VER}). Download and install it now?`)) return;
+    if (isApk()) { toast('Downloading… open golf-course.apk when it finishes and tap Install', 6000); location.href = APK_URL; }
+    else { const regs = await navigator.serviceWorker?.getRegistrations?.() || []; await Promise.all(regs.map(g => g.update())); location.reload(); }
+  } catch (e) { if (manual) toast('Could not check for updates – are you online?'); }
+}
+$('#updateBtn').onclick = () => checkUpdate(true);
+setTimeout(() => { if (navigator.onLine) checkUpdate(false); }, 4000);
 $('#shareAppBtn').onclick = () => { const t = `Golf GPS & scorecard app – ${PAGES_URL}`; if (navigator.share) navigator.share({ text: t, url: PAGES_URL }).catch(() => { }); else navigator.clipboard.writeText(PAGES_URL).then(() => toast('Link copied')); };
 $('#wipeBtn').onclick = () => { if (confirm('Delete ALL courses, rounds and settings?') && confirm('Are you sure? This cannot be undone.')) { Object.keys(localStorage).filter(k => k.startsWith('gc_')).forEach(k => localStorage.removeItem(k)); settings = { units: 'm', hcp: 18, allow: 100, wake: true, mode: 'stroke' }; toast('All data cleared'); renderSettings(); } };
 
