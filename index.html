@@ -283,7 +283,7 @@ a{color:var(--acc)}
    Golf Course – GPS rangefinder + scorecard
    Single-file app: data, geo maths, map renderer, screens.
    ========================================================= */
-const APP_VER = '1.2.3';
+const APP_VER = '1.3.0';
 const REPO = 'm9r1u5/Golf-course-';
 const PAGES_URL = 'https://m9r1u5.github.io/Golf-course-/';
 const APK_URL = `https://github.com/${REPO}/releases/latest/download/golf-course.apk`;
@@ -383,18 +383,14 @@ const getActive = () => st.get('gc_active', null);
 
 /* ---------- OpenStreetMap course data ---------- */
 async function overpass(q, ms = 35000) {
-  let last;
-  for (const u of OVERPASS) {
-    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
-    try {
-      const r = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ac.signal });
-      if (r.ok) { const j = await r.json(); clearTimeout(tm); return j; }
-      last = 'HTTP ' + r.status;
-    } catch (e) { last = e.name === 'AbortError' ? 'took too long' : e.message; }
-    clearTimeout(tm);
-    if (/429|504|503/.test(last)) await new Promise(r => setTimeout(r, 800));
-  }
-  throw new Error('Course map server busy (' + last + '). Try again in a minute.');
+  // Ask all map servers at once and use the first good answer (servers in Europe/Russia can be slow from SA)
+  const ctrls = OVERPASS.map(() => new AbortController());
+  const tm = setTimeout(() => ctrls.forEach(c => c.abort()), ms);
+  const tries = OVERPASS.map((u, i) => fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctrls[i].signal })
+    .then(async r => { if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); if (j.remark && /runtime error|timed out/i.test(j.remark) && !(j.elements || []).length) throw new Error('server timeout'); return j; }));
+  try { const j = await Promise.any(tries); ctrls.forEach(c => c.abort()); return j; }
+  catch (e) { const why = (e.errors || []).map(x => x.name === 'AbortError' ? 'took too long' : x.message)[0] || 'no answer'; throw new Error('Course map server busy (' + why + '). Try again in a minute.'); }
+  finally { clearTimeout(tm); }
 }
 function elGeom(e) {
   if (e.type === 'way') return (e.geometry || []).filter(Boolean).map(pt);
@@ -530,61 +526,76 @@ function getPos(timeout = 15000) {
     navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }), e => rej(new Error(e.code === 1 ? 'Location permission denied' : 'Could not get your location')), { enableHighAccuracy: true, timeout, maximumAge: 60000 });
   });
 }
+// Near me: Nominatim (fast, reliable) lists courses immediately; Overpass adds mapped-hole counts when it answers.
+let nearSeq = 0;
 $('#nearBtn').onclick = async () => {
+  const seq = ++nearSeq;
   $('#results').innerHTML = `<div class="empty"><span class="spin"></span>Finding courses near you…</div>`;
-  try {
-    const me = await getPos();
-    const A = `(around:40000,${me.lat},${me.lon})`;
-    // Main list uses fast tag lookups; golf estates (name search) run alongside and are optional
-    const [mainR, estR] = await Promise.allSettled([
-      overpass(`[out:json][timeout:25];(nwr["leisure"="golf_course"]${A};way["golf"="hole"]${A};node["place"~"^(city|town|suburb|village)$"]${A};);out center tags;`, 30000),
-      overpass(`[out:json][timeout:20];(nwr["landuse"="residential"]["name"~"golf",i]${A};nwr["place"]["name"~"golf",i]${A};);out center tags;`, 25000)
-    ]);
-    if (mainR.status !== 'fulfilled') throw mainR.reason;
-    const seen = new Set(), els = (mainR.value.elements || []).concat(estR.status === 'fulfilled' ? estR.value.elements || [] : []).filter(e => { const k = e.type + e.id; if (seen.has(k)) return false; seen.add(k); return true; }), C = e => e.center || { lat: e.lat, lon: e.lon };
-    const places = [], holes = [], courses = [], estates = [];
-    for (const e of els) {
-      const t = e.tags || {}, c = C(e); if (c.lat == null) continue;
-      const base = { center: { lat: c.lat, lon: c.lon }, osm: { type: e.type, id: e.id }, golf: true, tags: t, holes: new Set() };
-      if (t.leisure === 'golf_course') courses.push(Object.assign(base, { name: t.name || '' }));
-      else if (t.golf === 'hole') holes.push({ c, ref: t.ref || '?' });
-      else if (t.place) places.push({ c, name: t.name });
-      else if (t.name && (t.landuse || t.place || t.club || t.amenity || t.leisure || t.boundary || t.tourism)) estates.push(Object.assign(base, { name: t.name }));
-    }
-    const nearPlace = c => { let best = null, bd = 1e9; for (const p of places) { if (!p.name) continue; const d = dist(c, p.c); if (d < bd) { bd = d; best = p.name; } } return best; };
-    // A golf-named estate on top of an unnamed course gives it its name; otherwise list the estate itself
-    for (const es of estates) {
-      const cc = courses.find(c => dist(c.center, es.center) < 1200);
-      if (cc) { if (!cc.name) cc.name = es.name; } else courses.push(es);
-    }
-    // Count mapped holes per course; holes far from any course form their own entry
-    const orphans = [];
-    for (const h of holes) {
-      let best = null, bd = 1e9; for (const c of courses) { const d = dist(c.center, h.c); if (d < bd) { bd = d; best = c; } }
-      if (best && bd < 1800) best.holes.add(h.ref); else orphans.push(h);
-    }
-    while (orphans.length) {
-      const f = orphans.shift(), grp = [f];
-      for (let i = orphans.length - 1; i >= 0; i--) if (dist(orphans[i].c, f.c) < 1500) grp.push(orphans.splice(i, 1)[0]);
-      const ctr = centroid(grp.map(g => ({ lat: g.c.lat, lon: g.c.lon })));
-      courses.push({ name: '', center: ctr, osm: null, golf: true, tags: {}, holes: new Set(grp.map(g => g.ref)) });
-    }
+  let me;
+  try { me = await getPos(); } catch (err) { $('#results').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+  const dd = 0.4, vb = `${me.lon - dd},${me.lat + dd},${me.lon + dd},${me.lat - dd}`;
+  const nomi = q => fetch(`${NOMINATIM}?format=jsonv2&limit=50&bounded=1&viewbox=${vb}&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'en' } }).then(r => r.ok ? r.json() : []).catch(() => []);
+  const A = `(around:40000,${me.lat},${me.lon})`;
+  const ovP = overpass(`[out:json][timeout:25];(nwr["leisure"="golf_course"]${A};way["golf"="hole"]${A};node["place"~"^(city|town|suburb|village)$"]${A};);out center tags;`, 30000).catch(() => null);
+  const [n1, n2] = await Promise.all([nomi('golf course'), nomi('golf')]);
+  const seen = new Set(), base = [];
+  for (const r of n1.concat(n2)) {
+    const k = r.osm_type + r.osm_id; if (seen.has(k)) continue; seen.add(k);
+    const nm = r.name || '';
+    if (r.type !== 'golf_course' && !/golf/i.test(nm)) continue;
+    if (r.category === 'highway' || r.category === 'shop') continue;
+    base.push({ name: nm, center: { lat: +r.lat, lon: +r.lon }, osm: { type: r.osm_type, id: r.osm_id }, golf: true, tags: {}, holes: new Set(), place: r.display_name.split(',').slice(1, 3).join(',').trim() });
+  }
+  const render = (courses, places, withHoles) => {
+    const nearPlace = c => { let best = null, bd = 1e9; for (const p of places) { const d = dist(c, p.c); if (d < bd) { bd = d; best = p.name; } } return best; };
     const list = courses.map(c => {
       const n = c.holes.size, closed = /closed/i.test(c.name) || c.tags.disused === 'yes' || 'disused:leisure' in c.tags;
       const near = nearPlace(c.center);
       return {
         name: c.name || ('Golf course' + (near ? ' near ' + near : '') + ' (no name on map)'),
-        place: closed ? 'Closed' : n ? `${n} hole${n === 1 ? '' : 's'} mapped – ready to play` : 'Holes not mapped yet – you can map them',
-        center: c.center, osm: c.osm, golf: true, km: dist(me, c.center) / 1000, n, closed
+        place: closed ? 'Closed' : withHoles ? (n ? `${n} hole${n === 1 ? '' : 's'} mapped – ready to play` : 'Holes not mapped yet – you can map them') : (c.place || ''),
+        center: c.center, osm: c.osm, golf: true, km: dist(me, c.center) / 1000, closed
       };
     }).sort((a, b) => (a.closed - b.closed) || (a.km - b.km)).slice(0, 40);
-    st.set('gc_near', list);
-    showResults(list, list.length ? 'Courses near you' : 'No courses found within 40 km');
-  } catch (err) {
+    if (list.length) st.set('gc_near', list);
+    return list;
+  };
+  if (base.length && seq === nearSeq) showResults(render(base, [], false), 'Courses near you');
+  if (base.length && seq === nearSeq) $('#results').insertAdjacentHTML('beforeend', '<div class="empty" id="nearMore"><span class="spin"></span>Checking which courses have holes mapped…</div>');
+  const ov = await ovP;
+  if (seq !== nearSeq) return;
+  if (!ov) {
+    $('#nearMore')?.remove();
+    if (base.length) return;
     const old = st.get('gc_near', null);
-    if (old && old.length) { showResults(old, 'Courses near you (saved list)'); toast(esc(err.message), 4000); }
-    else $('#results').innerHTML = `<div class="empty">${esc(err.message)}<br><br>Tip: type the course name (e.g. <b>Emfuleni</b>) in the search box – that uses a different server.</div>`;
+    if (old && old.length) { showResults(old, 'Courses near you (saved list)'); toast('Map server busy – showing your last list', 4000); }
+    else $('#results').innerHTML = `<div class="empty">The course map servers are busy right now. Try again in a minute, or type the course name (e.g. <b>Emfuleni</b>) in the search box.</div>`;
+    return;
   }
+  const C = e => e.center || { lat: e.lat, lon: e.lon };
+  const courses = base.slice(), places = [], holes = [];
+  for (const e of ov.elements || []) {
+    const t = e.tags || {}, c = C(e); if (c.lat == null) continue;
+    if (t.leisure === 'golf_course') {
+      if (seen.has(e.type + e.id)) continue;
+      const near = courses.find(x => dist(x.center, c) < 1000);
+      if (near) { near.tags = Object.assign({}, t, near.tags); if (!near.osm || near.osm.type === 'node' || !/golf/i.test(near.name) || near.name === '') near.osm = { type: e.type, id: e.id }; if (!near.name && t.name) near.name = t.name; continue; }
+      courses.push({ name: t.name || '', center: { lat: c.lat, lon: c.lon }, osm: { type: e.type, id: e.id }, golf: true, tags: t, holes: new Set() });
+    } else if (t.golf === 'hole') holes.push({ c, ref: t.ref || '?' });
+    else if (t.place && t.name) places.push({ c, name: t.name });
+  }
+  const orphans = [];
+  for (const h of holes) {
+    let best = null, bd = 1e9; for (const c of courses) { const d = dist(c.center, h.c); if (d < bd) { bd = d; best = c; } }
+    if (best && bd < 1800) best.holes.add(h.ref); else orphans.push(h);
+  }
+  while (orphans.length) {
+    const f = orphans.shift(), grp = [f];
+    for (let i = orphans.length - 1; i >= 0; i--) if (dist(orphans[i].c, f.c) < 1500) grp.push(orphans.splice(i, 1)[0]);
+    courses.push({ name: '', center: centroid(grp.map(g => ({ lat: g.c.lat, lon: g.c.lon }))), osm: null, golf: true, tags: {}, holes: new Set(grp.map(g => g.ref)) });
+  }
+  const list = render(courses, places, true);
+  showResults(list, list.length ? 'Courses near you' : 'No courses found within 40 km');
 };
 let picking = false;
 async function pickResult(r) {
