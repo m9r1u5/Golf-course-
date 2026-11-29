@@ -283,14 +283,14 @@ a{color:var(--acc)}
    Golf Course – GPS rangefinder + scorecard
    Single-file app: data, geo maths, map renderer, screens.
    ========================================================= */
-const APP_VER = '1.2.0';
+const APP_VER = '1.2.1';
 const REPO = 'm9r1u5/Golf-course-';
 const PAGES_URL = 'https://m9r1u5.github.io/Golf-course-/';
 const APK_URL = `https://github.com/${REPO}/releases/latest/download/golf-course.apk`;
 // Satellite imagery (Esri World Imagery). For a paid app, swap for a licensed provider (e.g. Mapbox satellite).
 const TILE_URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
 const TILE_ATTR = 'Imagery © Esri, Maxar, Earthstar Geographics · Course data © OpenStreetMap contributors';
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 
 /* ---------- small helpers ---------- */
@@ -392,6 +392,7 @@ async function overpass(q, ms = 35000) {
       last = 'HTTP ' + r.status;
     } catch (e) { last = e.name === 'AbortError' ? 'took too long' : e.message; }
     clearTimeout(tm);
+    if (/429|504|503/.test(last)) await new Promise(r => setTimeout(r, 800));
   }
   throw new Error('Course map server busy (' + last + '). Try again in a minute.');
 }
@@ -533,9 +534,14 @@ $('#nearBtn').onclick = async () => {
   $('#results').innerHTML = `<div class="empty"><span class="spin"></span>Finding courses near you…</div>`;
   try {
     const me = await getPos();
-    const A = `(around:50000,${me.lat},${me.lon})`;
-    const j = await overpass(`[out:json][timeout:60];(nwr["leisure"="golf_course"]${A};nwr["name"~"golf",i]["highway"!~"."]["shop"!~"."]["leisure"!="golf_course"]${A};way["golf"="hole"]${A};node["place"~"^(city|town|suburb|village|neighbourhood)$"]${A};);out center tags;`);
-    const els = j.elements || [], C = e => e.center || { lat: e.lat, lon: e.lon };
+    const A = `(around:40000,${me.lat},${me.lon})`;
+    // Main list uses fast tag lookups; golf estates (name search) run alongside and are optional
+    const [mainR, estR] = await Promise.allSettled([
+      overpass(`[out:json][timeout:25];(nwr["leisure"="golf_course"]${A};way["golf"="hole"]${A};node["place"~"^(city|town|suburb|village)$"]${A};);out center tags;`, 30000),
+      overpass(`[out:json][timeout:20];(nwr["landuse"="residential"]["name"~"golf",i]${A};nwr["place"]["name"~"golf",i]${A};);out center tags;`, 25000)
+    ]);
+    if (mainR.status !== 'fulfilled') throw mainR.reason;
+    const seen = new Set(), els = (mainR.value.elements || []).concat(estR.status === 'fulfilled' ? estR.value.elements || [] : []).filter(e => { const k = e.type + e.id; if (seen.has(k)) return false; seen.add(k); return true; }), C = e => e.center || { lat: e.lat, lon: e.lon };
     const places = [], holes = [], courses = [], estates = [];
     for (const e of els) {
       const t = e.tags || {}, c = C(e); if (c.lat == null) continue;
@@ -572,8 +578,13 @@ $('#nearBtn').onclick = async () => {
         center: c.center, osm: c.osm, golf: true, km: dist(me, c.center) / 1000, n, closed
       };
     }).sort((a, b) => (a.closed - b.closed) || (a.km - b.km)).slice(0, 40);
-    showResults(list, list.length ? 'Courses near you' : 'No courses found within 50 km');
-  } catch (err) { $('#results').innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+    st.set('gc_near', list);
+    showResults(list, list.length ? 'Courses near you' : 'No courses found within 40 km');
+  } catch (err) {
+    const old = st.get('gc_near', null);
+    if (old && old.length) { showResults(old, 'Courses near you (saved list)'); toast(esc(err.message), 4000); }
+    else $('#results').innerHTML = `<div class="empty">${esc(err.message)}<br><br>Tip: type the course name (e.g. <b>Emfuleni</b>) in the search box – that uses a different server.</div>`;
+  }
 };
 let picking = false;
 async function pickResult(r) {
