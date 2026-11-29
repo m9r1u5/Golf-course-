@@ -45,6 +45,30 @@ jobs:
           rm -f res/mipmap-anydpi-v26/ic_launcher.xml res/mipmap-anydpi-v26/ic_launcher_round.xml
           cat AndroidManifest.xml
 
+      - name: Use the same signing key every build (so Update installs over the old app)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set - APK gets a random key and won't update over an old install"; exit 0; fi
+          echo "$KEYSTORE_B64" | base64 -d > build/android/app/release.keystore
+          cat >> build/android/app/build.gradle <<GRADLE
+
+          android {
+              signingConfigs {
+                  fixed {
+                      storeFile file("release.keystore")
+                      storePassword "$KEYSTORE_PASS"
+                      keyAlias "golfcourse"
+                      keyPassword "$KEYSTORE_PASS"
+                  }
+              }
+              buildTypes {
+                  debug { signingConfig signingConfigs.fixed }
+              }
+          }
+          GRADLE
+
       - name: Build debug APK
         run: |
           cd build
