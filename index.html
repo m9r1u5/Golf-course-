@@ -283,7 +283,7 @@ a{color:var(--acc)}
    Golf Course – GPS rangefinder + scorecard
    Single-file app: data, geo maths, map renderer, screens.
    ========================================================= */
-const APP_VER = '1.0.0';
+const APP_VER = '1.1.0';
 const REPO = 'm9r1u5/Golf-course-';
 const PAGES_URL = 'https://m9r1u5.github.io/Golf-course-/';
 const APK_URL = `https://github.com/${REPO}/releases/latest/download/golf-course.apk`;
@@ -511,11 +511,11 @@ $('#searchForm').onsubmit = async e => {
   try {
     const go = async qq => (await fetch(`${NOMINATIM}?format=jsonv2&limit=20&addressdetails=0&q=${encodeURIComponent(qq)}`, { headers: { 'Accept-Language': 'en' } })).json();
     let res = await go(q);
-    let golf = res.filter(r => r.type === 'golf_course');
-    if (!golf.length && !/golf/i.test(q)) { const r2 = await go(q + ' golf'); golf = r2.filter(r => r.type === 'golf_course'); if (!golf.length) res = res.concat(r2); }
+    let golf = res.filter(r => r.type === 'golf_course' || /golf/i.test(r.name || ''));
+    if (!golf.length && !/golf/i.test(q)) { const r2 = await go(q + ' golf'); golf = r2.filter(r => r.type === 'golf_course'); if (!golf.length) golf = r2.filter(r => /golf/i.test(r.name || '')); if (!golf.length) res = res.concat(r2); }
     const list = (golf.length ? golf : res).map(r => ({
       name: r.name || r.display_name.split(',')[0], place: r.display_name.split(',').slice(1, 4).join(',').trim(),
-      center: { lat: +r.lat, lon: +r.lon }, osm: { type: r.osm_type, id: r.osm_id }, golf: r.type === 'golf_course'
+      center: { lat: +r.lat, lon: +r.lon }, osm: { type: r.osm_type, id: r.osm_id }, golf: r.type === 'golf_course' || /golf/i.test(r.name || '')
     }));
     showResults(list, golf.length ? 'Courses found' : (list.length ? 'No golf course by that name – places found (you can map a course there)' : 'Nothing found'));
   } catch (err) { $('#results').innerHTML = `<div class="empty">Search failed – check your internet connection.</div>`; }
@@ -530,18 +530,53 @@ $('#nearBtn').onclick = async () => {
   $('#results').innerHTML = `<div class="empty"><span class="spin"></span>Finding courses near you…</div>`;
   try {
     const me = await getPos();
-    const j = await overpass(`[out:json][timeout:40];nwr["leisure"="golf_course"](around:60000,${me.lat},${me.lon});out center tags;`);
-    const list = (j.elements || []).map(e => {
-      const c = e.center || { lat: e.lat, lon: e.lon }; const t = e.tags || {};
-      return { name: t.name || 'Unnamed golf course', place: [t['addr:city'], t['addr:suburb']].filter(Boolean).join(', '), center: { lat: c.lat, lon: c.lon }, osm: { type: e.type, id: e.id }, golf: true, km: dist(me, c) / 1000 };
-    }).filter(r => r.center.lat != null).sort((a, b) => a.km - b.km).slice(0, 40);
-    showResults(list, list.length ? 'Courses near you' : 'No mapped courses within 60 km');
+    const A = `(around:50000,${me.lat},${me.lon})`;
+    const j = await overpass(`[out:json][timeout:60];(nwr["leisure"="golf_course"]${A};nwr["name"~"golf",i]["highway"!~"."]["shop"!~"."]["leisure"!="golf_course"]${A};way["golf"="hole"]${A};node["place"~"^(city|town|suburb|village|neighbourhood)$"]${A};);out center tags;`);
+    const els = j.elements || [], C = e => e.center || { lat: e.lat, lon: e.lon };
+    const places = [], holes = [], courses = [], estates = [];
+    for (const e of els) {
+      const t = e.tags || {}, c = C(e); if (c.lat == null) continue;
+      const base = { center: { lat: c.lat, lon: c.lon }, osm: { type: e.type, id: e.id }, golf: true, tags: t, holes: new Set() };
+      if (t.leisure === 'golf_course') courses.push(Object.assign(base, { name: t.name || '' }));
+      else if (t.golf === 'hole') holes.push({ c, ref: t.ref || '?' });
+      else if (t.place) places.push({ c, name: t.name });
+      else if (t.name && (t.landuse || t.place || t.club || t.amenity || t.leisure || t.boundary || t.tourism)) estates.push(Object.assign(base, { name: t.name }));
+    }
+    const nearPlace = c => { let best = null, bd = 1e9; for (const p of places) { if (!p.name) continue; const d = dist(c, p.c); if (d < bd) { bd = d; best = p.name; } } return best; };
+    // A golf-named estate on top of an unnamed course gives it its name; otherwise list the estate itself
+    for (const es of estates) {
+      const cc = courses.find(c => dist(c.center, es.center) < 1200);
+      if (cc) { if (!cc.name) cc.name = es.name; } else courses.push(es);
+    }
+    // Count mapped holes per course; holes far from any course form their own entry
+    const orphans = [];
+    for (const h of holes) {
+      let best = null, bd = 1e9; for (const c of courses) { const d = dist(c.center, h.c); if (d < bd) { bd = d; best = c; } }
+      if (best && bd < 1800) best.holes.add(h.ref); else orphans.push(h);
+    }
+    while (orphans.length) {
+      const f = orphans.shift(), grp = [f];
+      for (let i = orphans.length - 1; i >= 0; i--) if (dist(orphans[i].c, f.c) < 1500) grp.push(orphans.splice(i, 1)[0]);
+      const ctr = centroid(grp.map(g => ({ lat: g.c.lat, lon: g.c.lon })));
+      courses.push({ name: '', center: ctr, osm: null, golf: true, tags: {}, holes: new Set(grp.map(g => g.ref)) });
+    }
+    const list = courses.map(c => {
+      const n = c.holes.size, closed = /closed/i.test(c.name) || c.tags.disused === 'yes' || 'disused:leisure' in c.tags;
+      const near = nearPlace(c.center);
+      return {
+        name: c.name || ('Golf course' + (near ? ' near ' + near : '') + ' (no name on map)'),
+        place: closed ? 'Closed' : n ? `${n} hole${n === 1 ? '' : 's'} mapped – ready to play` : 'Holes not mapped yet – you can map them',
+        center: c.center, osm: c.osm, golf: true, km: dist(me, c.center) / 1000, n, closed
+      };
+    }).sort((a, b) => (a.closed - b.closed) || (a.km - b.km)).slice(0, 40);
+    showResults(list, list.length ? 'Courses near you' : 'No courses found within 50 km');
   } catch (err) { $('#results').innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
 };
 async function pickResult(r) {
-  const existing = courseIndex().find(c => c.osm && r.osm && c.osm === r.osm.type + r.osm.id);
+  const existing = courseIndex().find(c => (c.osm && r.osm && c.osm === r.osm.type + r.osm.id) || (!r.osm && c.name === r.name));
   if (existing) return openSetup(existing.id);
   if (!r.golf) return newManualCourse(r.name + ' Golf', r.center, r.place);
+  if (/no name on map/.test(r.name)) { const nm = prompt('This course has no name on the map. What is it called?', ''); if (nm === null) return; r = Object.assign({}, r, { name: nm.trim() || r.name.replace(' (no name on map)', '') }); }
   toast('<span class="spin"></span>Downloading course map…', 60000);
   try {
     const c = await fetchOSMCourse({ name: r.name, place: r.place, center: r.center, osm: r.osm });
